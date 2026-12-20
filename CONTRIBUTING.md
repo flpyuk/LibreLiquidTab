@@ -1,5 +1,9 @@
 # 维护说明
 
+## 提交约定
+
+本分支的所有新提交遵循 Conventional Commits，标题采用 `type(scope): description`，作用域可省略。示例包括 `feat(ui): add maintainer donation code`、`fix(chatgpt): resolve reordered outline arguments` 和 `chore(release): prepare version 3.0.2-libre.2`。保留上游已有提交的原始标题。
+
 ## 同步上游
 
 在干净的 main 工作区使用 Git、Python 3.10+ 和已登录的 GitHub CLI。
@@ -13,7 +17,7 @@ python3 tools/import_release.py
 脚本下载最新正式版的唯一 `*-source.zip`，校验 GitHub 提供的 SHA-256，筛除指定资源并与 origin/upstream-source 比较。文件树相同则退出。有变化时只创建本地 candidate/版本号 分支，保留 main 的内容和工作区。若同名分支已存在，请先检查旧候选和附件是否被替换。
 
 1. 查看 `git diff origin/upstream-source candidate/版本号`。核对许可证、资源、二进制、构建脚本和依赖。不得运行未审查的代码。上游 main 有独立提交时，另行对照 upstream.json 中的基线，避免重复导入。
-2. 从 main 建立同步分支，使用 `git merge --no-ff candidate/版本号`，逐项处理冲突。保留本分支修复、模块名称、工作流和资源替换。更新 upstream.json、README 和模块版本，只有核对完上游 main 才更新其 SHA。
+2. 从 main 建立同步分支，使用 `git merge --no-ff -m "chore(upstream): merge LiquidTab 版本号" candidate/版本号`，逐项处理冲突。保留本分支修复、模块名称、工作流和资源替换。更新 upstream.json、README 和模块版本，只有核对完上游 main 才更新其 SHA。
 3. 按 README 构建。针对变更复测目标应用；改动共享逻辑时覆盖多个应用、浅深色、折叠和进程重启。在 PR 记录关联 Issues、实测结果与未验证范围。
 4. 审核通过后保留合并历史，将候选分支快进推送至 upstream-source，并将同步分支合入 main。禁止用发布包直接覆盖 main。
 

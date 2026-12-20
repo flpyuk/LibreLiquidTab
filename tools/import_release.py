@@ -78,7 +78,7 @@ def prepare(tmp, branch, archive):
         print("Already imported")
         return
     commit = git("commit-tree", tree, "-p", parent, "-m",
-                 f"Import filtered LiquidTab {tag} source\n\n{release['html_url']}\nSHA256 {digest}")
+                 f"chore(upstream): import filtered LiquidTab {tag} source\n\n{release['html_url']}\nSHA256 {digest}")
     git("branch", "candidate/" + tag, commit)
     print("Review with git diff", branch, "candidate/" + tag)
 
