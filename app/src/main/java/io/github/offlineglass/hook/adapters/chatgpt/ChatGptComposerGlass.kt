@@ -130,7 +130,11 @@ internal object ChatGptComposerGlass {
             if (depth > 24 || !view.isShown || view.width <= 0 || view.height <= 0) return
             val provider = runCatching { view.accessibilityNodeProvider }.getOrNull()
             if (provider != null) {
-                data class Entry(val id: Int, val node: AccessibilityNodeInfo, val parent: Entry?)
+                class Entry(val id: Int, val node: AccessibilityNodeInfo, val parent: Entry?) {
+                    val rect = Rect().also(node::getBoundsInScreen)
+                    val name = (node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
+                        ?: node.text?.toString().orEmpty()).trim().lowercase()
+                }
                 val entries = mutableListOf<Entry>()
                 val pending = ArrayDeque<Entry>()
                 runCatching { provider.createAccessibilityNodeInfo(View.NO_ID) }
@@ -145,12 +149,9 @@ internal object ChatGptComposerGlass {
                     entries.add(entry)
                     val node = entry.node
                     try {
-                        if (tabsOnly) {
-                            val area = Rect().also(node::getBoundsInScreen)
-                            if (!area.isEmpty && area.bottom < bottomStart) continue
-                        }
-                        val label = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
-                            .joinToString(" ").lowercase()
+                        if (tabsOnly && !entry.rect.isEmpty && entry.rect.bottom < bottomStart) continue
+                        val label = if (tabsOnly) "" else if (node.contentDescription.isNullOrBlank() ||
+                            node.text.isNullOrBlank()) entry.name else (node.text.toString() + " " + entry.name).lowercase()
                         if (!tabsOnly && (label.contains("回复 chatgpt") || label.contains("reply to chatgpt") ||
                             label.contains("ask anything") || label.contains("有问题，随便问") || label.contains("询问 chatgpt") || label.contains("ask chatgpt") || node.isEditable)) {
                             val inner = Rect().also(node::getBoundsInScreen)
@@ -182,16 +183,22 @@ internal object ChatGptComposerGlass {
                         }
                     } catch (_: Throwable) { /* Semantics may change during traversal. */ }
                 }
-                fun label(e: Entry) = (e.node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
-                    ?: e.node.text?.toString().orEmpty()).trim().lowercase()
-                fun bounds(e: Entry) = Rect().also(e.node::getBoundsInScreen)
+                fun label(e: Entry) = e.name
+                fun bounds(e: Entry) = e.rect
                 fun ancestry(e: Entry): List<Entry> {
                     val result = mutableListOf<Entry>()
                     var current: Entry? = e
                     while (current != null) { result.add(current); current = current.parent }
                     return result
                 }
-                fun inside(entry: Entry, parent: Entry) = ancestry(entry).any { it === parent }
+                fun inside(entry: Entry, parent: Entry): Boolean {
+                    var current: Entry? = entry
+                    while (current != null) {
+                        if (current === parent) return true
+                        current = current.parent
+                    }
+                    return false
+                }
                 if (!popup && ChatGptBindings.method("owner.nodes").declaringClass.isInstance(view)) {
                     val previousSelection = ChatGptBottomBar.verifiedSelection(view)
                     val candidates = entries.mapNotNull { row ->
@@ -447,6 +454,12 @@ internal object ChatGptComposerGlass {
             update(initial)
         }
         fun update(candidates: List<ComposerCandidate>) {
+            // A full window scan already resolved the same owner. Do not walk its
+            // semantics a second time for the queued layout/semantics event.
+            if (rebindQueued && candidates.any { it.anchor === anchor }) {
+                anchor.removeCallbacks(rebind)
+                rebindQueued = false
+            }
             val enabled = io.github.offlineglass.hook.HookConfigReader.read(anchor.context,PACKAGE).enabled
             wasEnabled = enabled
             if (!enabled) {

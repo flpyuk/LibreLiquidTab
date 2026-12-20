@@ -397,6 +397,13 @@ internal object ChatGptBottomBar {
         }
         private var waitingSince = -1L
         private var nextScan = 0L
+        private var probeQueued = false
+        private val probeTabs = Runnable {
+            probeQueued = false
+            if (!disposed && !covered && (pendingSelection >= 0 || !nativePlaced() || glyphs.isEmpty())) {
+                ChatGptWindows.activity(anchor.context)?.let { ChatGptComposerGlass.scanBottomBar(it, anchor) }
+            }
+        }
         private var probeUntil = 0L
         private var pendingSelection = -1
         private var parked = false
@@ -534,11 +541,8 @@ internal object ChatGptBottomBar {
         fun onGesture(phase: Int) {
             when (phase) {
                 0 -> dragging = true
-                2 -> {
-                    dragging = false
-                    probeUntil = SystemClock.uptimeMillis() + 650L
-                    nextScan = 0L
-                }
+                // Only an accepted action in tap() needs a selection probe.
+                2 -> dragging = false
             }
         }
 
@@ -647,9 +651,9 @@ internal object ChatGptBottomBar {
             if (covered) return@OnPreDrawListener true
             val needsProbe = now < probeUntil || (!parked && (!nativePlaced() || glyphs.isEmpty()))
             if (needsProbe && now >= nextScan) {
-                nextScan = now + 48L
-                ChatGptComposerGlass.scanBottomBar(activity, anchor)
-                if (disposed || covered) return@OnPreDrawListener true
+                // Keep accessibility traversal outside the frame's pre-draw deadline.
+                nextScan = now + 80L
+                if (!probeQueued) probeQueued = content.post(probeTabs)
             }
             if (!nativePlaced()) {
                 awaitNative()
@@ -755,7 +759,12 @@ internal object ChatGptBottomBar {
             val provider = anchor.accessibilityNodeProvider ?: return
             val current = candidate.slots.mapNotNull { id -> provider.createAccessibilityNodeInfo(id) }
             val index = current.indexOfFirst { it.isSelected }
-            if (current.size == candidate.slots.size && index >= 0 && current.count { it.isSelected } == 1 && selected != index) {
+            if (current.size != candidate.slots.size || index < 0 || current.count { it.isSelected } != 1) return
+            if (index == pendingSelection && nativePlaced()) {
+                pendingSelection = -1
+                probeUntil = 0L
+            }
+            if (selected != index) {
                 commitSelection(index)
                 host.invalidateNavigationSnapshot()
             }
@@ -786,7 +795,7 @@ internal object ChatGptBottomBar {
                     probeUntil = SystemClock.uptimeMillis() + 650L
                     nextScan = 0L
                     anchor.postInvalidateOnAnimation()
-                    anchor.post { syncSelection() }
+                    anchor.post { if (!disposed && !covered && pendingSelection == index) syncSelection() }
                 }
             }
         }
@@ -794,6 +803,7 @@ internal object ChatGptBottomBar {
         fun dispose() {
             disposed = true
             content.removeCallbacks(checkTabs)
+            content.removeCallbacks(probeTabs)
             if (content.viewTreeObserver.isAlive) content.viewTreeObserver.removeOnPreDrawListener(frames)
             content.removeCallbacks(expire)
             content.removeCallbacks(captureArtwork)
