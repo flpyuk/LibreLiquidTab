@@ -1,14 +1,12 @@
-# Third-party and supplied visual assets
+# Visual assets in LibreLiquidTab
 
-Some application-specific navigation icons under
-`app/src/main/assets/mi_market_icons/`, `app/src/main/assets/tiktok/`, and
-`app/src/main/assets/weibo/` were prepared from the corresponding applications'
-navigation UI for compatibility rendering. Their appearance, names, and marks
-remain the property of their respective rights holders. They are not relicensed
-under LiquidTab's GPL license. Before redistributing these files publicly, verify
-that the applicable app terms and rights-holder permissions allow it. Removing
-them may change the corresponding adapted app's icon rendering.
+The v3.0.2 import excludes manager_tabs.ttf (SF Pro), the supplied Mi Market,
+TikTok and Weibo navigation image sets, the embedded Weibo copies and the QQ
+resource icons. The manager uses AndroidX Material icons. Weibo and the TikTok
+publish fallback use locally drawn shapes. These changes can affect appearance.
 
-`app/src/main/res/drawable-nodpi/donation_qr.png` was supplied by the project
-author for the in-app donation page. It is included at its original full image
-bounds and rendered with fit/contain scaling; it is not cropped by the layout.
+The upstream donation QR code belongs to the LiquidTab author. The profile
+images, marks and other application-specific material retain their respective
+owners' rights. Do not assume the code license grants rights to all artwork.
+Review third-party material before further redistribution. Earlier upstream
+Git history may contain assets absent from the current tree.

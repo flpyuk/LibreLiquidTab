@@ -78,3 +78,10 @@ and Android RuntimeShader backdrops. They use the host contours and a compact
 sampling kernel in place of the Compose renderer's blur pyramid.
 See [upstream third-party notices](https://github.com/NEORUAA/Glasmio/blob/6a9b62003084610da966e41abafc511a29021710/THIRD_PARTY_NOTICES.md)
 for its dependencies and separate symbol asset terms. Demo fonts and wallpapers are not included.
+
+## LibreLiquidTab changes (2026-12-20)
+
+flpyuk maintains this fork of https://github.com/big-dictator/LiquidTab.
+Changes include the module label and repository link, replacement navigation
+icons, Linux build support, and source and issue tracking. The original
+attributions above apply to the upstream implementation.

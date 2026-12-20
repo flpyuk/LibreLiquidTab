@@ -1,6 +1,7 @@
 """Update a single, dedicated issue. Never interpret user content as Markdown or commands."""
 import html
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -43,6 +44,9 @@ def dashboard():
     assets = [a for a in release["assets"] if a["name"].endswith("-source.zip")]
     matches = (tag == baseline["tag"] and len(assets) == 1
                and assets[0].get("digest") == "sha256:" + baseline["sha256"])
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            print("changed=" + str(not matches).lower(), file=out)
     lines = ["此看板由 Actions 每 3 小时检查。请另开 Issue 报告问题。", "",
              f"- 已导入 {literal(baseline['tag'])} · [最新正式版](https://github.com/{UPSTREAM}/releases/latest) "
              f"{literal(tag)} · " + ("源码摘要一致" if matches else "**待核对源码包**"),
