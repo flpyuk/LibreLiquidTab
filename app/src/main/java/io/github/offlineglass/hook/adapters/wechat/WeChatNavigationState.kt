@@ -1,6 +1,8 @@
 package io.github.offlineglass.hook.adapters.wechat
 
 import android.graphics.Canvas
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.View
 import android.view.ViewGroup
 import io.github.offlineglass.hook.adapters.AppNavigationState
@@ -130,7 +132,62 @@ internal class WeChatNavigationState : AppNavigationState {
         return false // Keep the shared optical surfaces in sync as well.
     }
 
+    private var heldTab: View? = null
+    private var holdHost: View? = null
+    private var downTime = 0L
+    private var downX = 0f
+    private var downY = 0f
+    private var slop = 0
+    private var consumed = false
+    private val hold = Runnable {
+        val tab = heldTab ?: return@Runnable
+        val host = holdHost ?: return@Runnable
+        cancelHold()
+        if (!host.isShown || !host.hasWindowFocus() || tab !== tabsRenderer.firstTab(currentNavigationSource) ||
+            !tab.performLongClick()) return@Runnable
+        // End the slider gesture only when WeChat actually handles the long click.
+        val cancel = MotionEvent.obtain(downTime, android.os.SystemClock.uptimeMillis(),
+            MotionEvent.ACTION_CANCEL, downX, downY, 0)
+        try { host.dispatchTouchEvent(cancel) } finally { cancel.recycle() }
+        consumed = true
+    }
+
+    private fun cancelHold() {
+        holdHost?.removeCallbacks(hold)
+        holdHost = null
+        heldTab = null
+    }
+
+    override fun interceptNavigationTouch(host: View, event: MotionEvent): Boolean? {
+        if (event.actionMasked != MotionEvent.ACTION_DOWN) {
+            if (consumed) return true
+            onSharedTabMotion(event)
+            return null
+        }
+        cancelHold()
+        consumed = false
+        val glass = host as? io.github.offlineglass.hook.GlassHostLayout ?: return null
+        if (glass.config.hiddenMask and 1 != 0) return null
+        val width = foldController.layout(host.width, host.height)?.mainWidth ?: host.width.toFloat()
+        val inset = if (glass.config.glassmioEnabled) 4f * host.resources.displayMetrics.density else 0f
+        if (event.x !in 0f..(inset + (width - 2 * inset) / 4f)) return null
+        heldTab = tabsRenderer.firstTab(currentNavigationSource) ?: return null
+        holdHost = host
+        downTime = event.downTime
+        downX = event.x
+        downY = event.y
+        slop = ViewConfiguration.get(host.context).scaledTouchSlop
+        host.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
+        return null
+    }
+
+    override fun onSharedTabMotion(event: MotionEvent) {
+        if (heldTab != null && (event.actionMasked != MotionEvent.ACTION_MOVE ||
+            kotlin.math.abs(event.x - downX) > slop || kotlin.math.abs(event.y - downY) > slop)) cancelHold()
+    }
+
     override fun onHostFocusLost() {
+        cancelHold()
         foldController.restoreAllWeChatFoldBarTranslations()
         foldController.weChatFoldBarTarget = null
         foldController.weChatFoldBarTouchProxy?.hideWithHost()
@@ -141,6 +198,7 @@ internal class WeChatNavigationState : AppNavigationState {
     }
 
     override fun onHostDetached() {
+        cancelHold()
         sceneResume.suspend()
         contactsEndLayout.clear()
         foldController.dispose()

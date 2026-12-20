@@ -31,6 +31,14 @@ internal class WeChatTabsRenderer {
         isFakeBoldText = true
     }
 
+    fun firstTab(source: ViewGroup?): View? {
+        if (source == null || source !== weChatTabsCacheSource) return null
+        val tab = weChatCachedTabs?.firstOrNull()?.tab ?: return null
+        val parent = tab.parent as? ViewGroup ?: return null
+        return tab.takeIf { parent.getChildAt(0) === it && belongsTo(it, source) &&
+            it.isAttachedToWindow && it.isEnabled && it.isLongClickable }
+    }
+
     private fun belongsTo(view: View?, parent: ViewGroup): Boolean {
         var current = view ?: return true
         repeat(16) {
