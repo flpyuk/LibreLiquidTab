@@ -95,6 +95,16 @@ internal object ChatGptBottomBar {
             byActivity[activity]?.takeIf { it.anchor === anchor && it.hasPresentedArtwork() }?.selected
         }
 
+    fun onSemanticsChanged(owner: View) {
+        val activity = ChatGptWindows.activity(owner.context) ?: return
+        byActivity[activity]?.takeIf { it.anchor === owner }?.scheduleCheck()
+    }
+
+    fun cover(anchor: View) {
+        val activity = ChatGptWindows.activity(anchor.context) ?: return
+        byActivity[activity]?.takeIf { it.anchor === anchor }?.cover()
+    }
+
     fun update(activity: Activity, anchor: View, candidate: Candidate?) {
         val current = byActivity[activity]
         if (candidate == null) {
@@ -294,9 +304,9 @@ internal object ChatGptBottomBar {
 
     private class Binding(
         val content: FrameLayout,
-        anchor: View,
-        row: Any,
-        chrome: List<Any>,
+        initialAnchor: View,
+        initialRow: Any,
+        initialChrome: List<Any>,
         private var candidate: Candidate,
         icons: List<Any>,
     ) {
@@ -304,7 +314,8 @@ internal object ChatGptBottomBar {
             3, nativeSelectionReliable = true, primaryNavigationHost = true, ownsNavigationEdge = true,
             adjustsBottomBarMargins = true).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            isClickable = true
+            isClickable = false
+            visibility = View.INVISIBLE
             elevation = 0f
             alpha = 0f
         }
@@ -318,11 +329,12 @@ internal object ChatGptBottomBar {
             content.clipToPadding = false
         }
 
-        var anchor = anchor
+        // Pre-draw callbacks must read the current Compose nodes after a drawer rebind.
+        var anchor = initialAnchor
             private set
-        var row = row
+        var row = initialRow
             private set
-        private var chrome = chrome
+        private var chrome = initialChrome
         val fades = WeakHashMap<Any, WeakReference<Any>>()
         private var rowCapture = Capture("LiquidTab-ChatGPT-native-navigation", anchor, row)
         private var active = false
@@ -388,6 +400,36 @@ internal object ChatGptBottomBar {
         private var probeUntil = 0L
         private var pendingSelection = -1
         private var parked = false
+        private var covered = false
+        private var checkQueued = false
+        private var checkAfter = 0L
+        private val checkTabs = Runnable {
+            checkQueued = false
+            if (!disposed && anchor.isAttachedToWindow) {
+                checkAfter = SystemClock.uptimeMillis() + 120L
+                val provider = anchor.accessibilityNodeProvider
+                // Only walk the whole tree when the modal or tab ownership may have changed.
+                if (covered || parked || provider?.createAccessibilityNodeInfo(candidate.slots.first()) == null)
+                    ChatGptWindows.activity(anchor.context)?.let(ChatGptComposerGlass::requestScan)
+            }
+        }
+
+        fun scheduleCheck() {
+            if (!disposed && !checkQueued)
+                checkQueued = content.postDelayed(checkTabs, (checkAfter - SystemClock.uptimeMillis()).coerceAtLeast(0L))
+        }
+
+        fun cover() {
+            if (covered) return
+            covered = true
+            dragging = false
+            pendingSelection = -1
+            probeUntil = 0L
+            resumeNative()
+            setActive(false)
+            ChatGptDiagnostics.report(anchor.context, "bottomBar", "covered by native modal")
+        }
+
         private var dragging = false
         private var lastBackdropCheck = 0L
         private var lastCaptionState = -1
@@ -543,6 +585,11 @@ internal object ChatGptBottomBar {
         }
 
         fun updateCandidate(next: Candidate) {
+            if (covered) {
+                covered = false
+                host.invalidateNavigationSnapshot()
+                ChatGptDiagnostics.report(anchor.context, "bottomBar", "restored native tab ownership")
+            }
             if (next.selected == pendingSelection) {
                 pendingSelection = -1
                 probeUntil = 0L
@@ -597,11 +644,12 @@ internal object ChatGptBottomBar {
                 return@OnPreDrawListener true
             }
             val now = SystemClock.uptimeMillis()
+            if (covered) return@OnPreDrawListener true
             val needsProbe = now < probeUntil || (!parked && (!nativePlaced() || glyphs.isEmpty()))
             if (needsProbe && now >= nextScan) {
                 nextScan = now + 48L
                 ChatGptComposerGlass.scanBottomBar(activity, anchor)
-                if (disposed) return@OnPreDrawListener true
+                if (disposed || covered) return@OnPreDrawListener true
             }
             if (!nativePlaced()) {
                 awaitNative()
@@ -696,6 +744,7 @@ internal object ChatGptBottomBar {
                 b.invalidateParent(it)
             }
             host.alpha = if (active) 1f else 0f
+            host.visibility = if (active) View.VISIBLE else View.INVISIBLE
             host.isClickable = active
             ChatGptDiagnostics.report(anchor.context, "bottomBarRender", if (active) "shared renderer active" else "native")
             b.invalidateParent(row)
@@ -744,6 +793,7 @@ internal object ChatGptBottomBar {
 
         fun dispose() {
             disposed = true
+            content.removeCallbacks(checkTabs)
             if (content.viewTreeObserver.isAlive) content.viewTreeObserver.removeOnPreDrawListener(frames)
             content.removeCallbacks(expire)
             content.removeCallbacks(captureArtwork)
@@ -763,6 +813,7 @@ internal object ChatGptBottomBar {
         override val allowsSoftwareBackdropCapture = false
         override val suppliesRetainedNavigationBackdrop = true
         override fun retainedNavigationBackdrop() = byHost[glassHost]?.backdrop()
+        override fun allowsHostTouch() = byHost[glassHost]?.ownsRowDrawing() == true
         override fun onBarGesture(phase: Int, host: View) { byHost[glassHost]?.onGesture(phase) }
         override fun resolveSelectedIndex(source: ViewGroup?, slotCount: Int): Int? = byHost[glassHost]?.selected
         override fun performTap(host: View, source: ViewGroup?, index: Int, slotCount: Int): Boolean =

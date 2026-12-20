@@ -26,6 +26,9 @@ import kotlin.math.min
 
 /** Consumer-only display list. Its children are native Haze source layers, never the View root. */
 internal class ChatGptNativeMaterial(private val anchor: View, private val surface: ChatGptSurface) {
+    private val inlineMenu = surface == ChatGptSurface.POPUP &&
+        ChatGptWindows.activity(anchor.context)?.window?.decorView === anchor.rootView
+    private val menuEdge = if (inlineMenu) io.github.offlineglass.rendering.NativeGlassEdge() else null
     private val inputContour = surface == ChatGptSurface.COMPOSER || surface == ChatGptSurface.SEARCH
     private var lastEditor: java.lang.ref.WeakReference<Any>? = null
     private var lastScene: RenderNode? = null
@@ -153,7 +156,7 @@ internal class ChatGptNativeMaterial(private val anchor: View, private val surfa
             // including at the ends of a one-line capsule. Input hit boxes,
             // source coordinates and the original content layout do not move.
             if (surface == ChatGptSurface.COMPOSER || surface == ChatGptSurface.ACTIONS ||
-                surface == ChatGptSurface.SIDEBAR) {
+                surface == ChatGptSurface.SIDEBAR || inlineMenu) {
                 val pad = ceil(.30f * density + .5f).coerceAtMost(min(shape.width,shape.height) / 4f)
                 val radius = if (inputContour) min(24f * density, shape.height * .5f) else effectiveRadii[0]
                 lensBounds = RectF(pad, pad, shape.width - pad, shape.height - pad)
@@ -243,10 +246,22 @@ internal class ChatGptNativeMaterial(private val anchor: View, private val surfa
             sample.setRenderEffect(null)
             appliedRadius = Float.NaN
             val offset = if (live == null) -pad.toFloat() else 0f
-            val drawn = control.draw(anchor, canvas, config, dark, live ?: sample, offset, offset,
-                ceil(shape.width).toInt(), ceil(shape.height).toInt(), signature = producerKey, contour = insetShape ?: glassShape,
-                opticalBounds = lensBounds)
-
+            // The inline menu sits above a dimmed page. Blend only the glass with
+            // that scrim, keeping native icons and action labels fully opaque.
+            val layer = if (inlineMenu) {
+                // Limit bleed-through from the composer even when blur is disabled.
+                val alpha = 255 - (config.glasmioTransparency * .45f).toInt()
+                canvas.saveLayerAlpha(0f, 0f, shape.width, shape.height, alpha)
+            } else null
+            val drawn = try {
+                control.draw(anchor, canvas, config, dark, live ?: sample, offset, offset,
+                    ceil(shape.width).toInt(), ceil(shape.height).toInt(), signature = producerKey,
+                    contour = insetShape ?: glassShape, opticalBounds = lensBounds)
+            } finally {
+                if (layer != null) canvas.restoreToCount(layer)
+            }
+            if (drawn && config.outlineEnabled)
+                menuEdge?.draw(canvas, continuous, density, dark, .85f, parentClips = true)
             return drawn
         }
         if (key != effectKey || radius != appliedRadius || pad != appliedPad || config.liquidGlassEnabled != appliedLiquid ||

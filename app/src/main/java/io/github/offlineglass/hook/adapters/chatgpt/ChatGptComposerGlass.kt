@@ -26,6 +26,7 @@ internal object ChatGptComposerGlass {
             object : io.github.offlineglass.hook.compat.XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val owner = param.thisObject as? View ?: return
+                    ChatGptBottomBar.onSemanticsChanged(owner)
                     missingHeaders[owner]?.get()?.onSemanticsChanged()
                 }
             })
@@ -243,7 +244,14 @@ internal object ChatGptComposerGlass {
                             selected, icons, chrome)
                     }
                     val tabs = candidates.singleOrNull()
-                    onTabs(view, tabs)
+                    // Compose keeps the row placed behind the drawer and inline message menu.
+                    val modal = tabs == null && entries.any {
+                        it.node.isClickable && bounds(it).let { r ->
+                            r.height() >= view.height * .95f &&
+                                (r.width() < view.width * .5f || r.width() >= view.width * .95f)
+                        }
+                    }
+                    if (modal) ChatGptBottomBar.cover(view) else onTabs(view, tabs)
                     if (!tabsOnly && tabs?.selected == 2) {
                         val search = entries.asSequence().filter {
                             it.node.className == "android.widget.TextView" && label(it) in setOf("search", "搜索", "搜尋")
@@ -262,16 +270,24 @@ internal object ChatGptComposerGlass {
                     }
                 }
                 if (tabsOnly) return
-                if (popup) {
-                    val named = setOf("分享", "置顶", "添加到项目", "已上传文件", "在聊天中查找", "添加到主屏幕", "归档", "删除",
+                run {
+                    val messageActions = setOf("回复", "回覆", "复制", "複製", "选择文本", "選取文字", "reply", "copy", "select text")
+                    val named = if (!popup) messageActions else messageActions + setOf("分享", "置顶", "添加到项目", "已上传文件", "在聊天中查找", "添加到主屏幕", "归档", "删除",
                         "share", "pin", "add to project", "uploaded files", "search in chat", "archive", "delete")
                     val rows = entries.filter { label(it) in named && !bounds(it).isEmpty }
                         .distinctBy(::label)
+                        .mapNotNull { item ->
+                            if (popup) item else ancestry(item).firstOrNull {
+                                it.node.isClickable && bounds(it).height() < view.height * .15f
+                            }
+                        }.distinctBy { it.id }
                     if (rows.size >= 2) {
                         val sets = rows.map { ancestry(it).map { ancestor -> ancestor.id }.toSet() }
                         ancestry(rows.first()).firstOrNull { e ->
                             val r = bounds(e)
-                            sets.all { e.id in it } && !r.isEmpty && r.width() < view.width * .92f &&
+                            sets.all { e.id in it } &&
+                                (popup || rows.all { it.parent === e && bounds(it).width() >= r.width() * .8f }) &&
+                                !r.isEmpty && r.width() < view.width * .92f &&
                                 r.height() < view.height * .93f && r.width() > 100 * view.resources.displayMetrics.density &&
                                 r.height() > 80 * view.resources.displayMetrics.density
                         }?.let { e -> header[ChatGptSurface.POPUP] = ComposerCandidate(view, bounds(e), e.id, ChatGptSurface.POPUP) }
@@ -361,7 +377,7 @@ internal object ChatGptComposerGlass {
         private var moving = false
         private var candidateKey = ""
         private var wasEnabled = true
-        private val popup = initial.any { it.surface == ChatGptSurface.POPUP }
+        private val popup = ChatGptWindows.activity(anchor.context)?.window?.decorView !== anchor.rootView
         private var missingCandidates = false
         private var headerProbe = 0
         private val retryHeader = Runnable {
@@ -464,7 +480,7 @@ internal object ChatGptComposerGlass {
             // Accessibility can temporarily omit the editor during IME focus
             // handoff. Keep attached native nodes instead of reverting to solid.
             boundRoles.forEach { (node,role) ->
-                if (attached(node) && role !in bindings.values && localCandidates.none { it.surface == role })
+                if (role != ChatGptSurface.POPUP && attached(node) && role !in bindings.values && localCandidates.none { it.surface == role })
                     bindings[node] = role
             }
             ChatGptDiagnostics.report(anchor.context, "candidates", candidates.joinToString { "${it.surface}:${it.bounds}" })
