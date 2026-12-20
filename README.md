@@ -7,7 +7,21 @@ LibreLiquidTab 是 flpyuk 维护的 LiquidTab 社区分支。它通过 LSPosed �
 
 **当前源码基于 [LiquidTab v3.0.2](https://github.com/big-dictator/LiquidTab/releases/tag/v3.0.2)**。上游发布时的 main 仍为 2.0，因此我们校验并导入了发布附件中的源码。[导入记录](upstream.json)保存了版本、源码包 SHA-256 和已核对的上游 main 提交。
 
-本分支沿用包名 `io.github.offlineglass`。不同签名的安装包不能直接覆盖安装，也不能用同一包名并存。卸载会清除本地设置。当前没有发布 flpyuk 签名的正式 APK。
+## 安装与验证
+
+从 [GitHub Releases](https://github.com/flpyuk/LibreLiquidTab/releases/latest) 下载正式 APK。LibreLiquidTab 使用独立包名 `io.github.flpyuk.libreliquidtab` 和独立签名，可以与上游安装包共存。设置不会自动迁移。请先停用上游模块，再在 LSPosed 中启用 LibreLiquidTab 并重新选择作用域，避免重复注入。
+
+正式签名证书 SHA-256 为 `662863b4fe8f3ed30292d96f99bd11ed0577e97ebe7f0f99b866a672fef4cd94`。可用 Android SDK 的 `apksigner verify --verbose --print-certs 文件名.apk` 核对。调试包使用调试密钥，无法覆盖正式包。
+
+## 核对上游源码
+
+从[上游发布页](https://github.com/big-dictator/LiquidTab/releases/tag/v3.0.2)下载手动上传的 `LiquidTab-v3.0.2-source.zip`，在对应的 LibreLiquidTab 标签下运行以下命令。
+
+```bash
+python3 tools/audit_source.py LiquidTab-v3.0.2-source.zip > source-audit.csv
+```
+
+脚本校验原始压缩包摘要，逐文件比较 Git 提交和原始包，标注原样保留、修改、主动排除及新增文件。若发现未说明的缺失文件则返回失败。资源替换见 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。
 
 ## 开发与反馈
 
@@ -20,7 +34,7 @@ LibreLiquidTab 是 flpyuk 维护的 LiquidTab 社区分支。它通过 LSPosed �
 
 ## 在 Linux x86_64 上构建
 
-准备 JDK 21、Python 3、curl、unzip 和 Android SDK 命令行工具。设置 JAVA_HOME、ANDROID_HOME，并将 sdkmanager 加入 PATH。
+准备 Temurin JDK 21、Python 3、curl、unzip 和 Android SDK 命令行工具。设置 JAVA_HOME、ANDROID_HOME，并将 sdkmanager 加入 PATH。
 
 ```bash
 sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0' 'ndk;28.1.13356709'

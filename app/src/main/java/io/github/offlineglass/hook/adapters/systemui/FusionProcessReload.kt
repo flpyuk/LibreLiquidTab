@@ -14,7 +14,7 @@ import io.github.offlineglass.hook.compat.XC_MethodHook
 import io.github.offlineglass.hook.compat.XposedBridge
 
 internal object FusionProcessReload {
-    const val ACTION = "io.github.offlineglass.action.RELOAD_FUSION_CARD_HOST"
+    const val ACTION = "io.github.flpyuk.libreliquidtab.action.RELOAD_FUSION_CARD_HOST"
     const val MI_HOME = "com.xiaomi.smarthome"
     const val MI_LINK = "com.milink.service"
     const val MI_LINK_UI = "$MI_LINK:ui"

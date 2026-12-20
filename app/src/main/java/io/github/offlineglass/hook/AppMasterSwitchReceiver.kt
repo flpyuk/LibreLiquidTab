@@ -9,9 +9,9 @@ import android.os.Process
 
 /** Lets an already-hooked target process terminate itself after either master-switch transition. */
 object AppMasterSwitchReceiver {
-    const val ACTION_DISABLE_APP = "io.github.offlineglass.action.DISABLE_TARGET_APP"
+    const val ACTION_DISABLE_APP = "io.github.flpyuk.libreliquidtab.action.DISABLE_TARGET_APP"
     const val EXTRA_PACKAGE = "package"
-    const val SENDER_PERMISSION = "io.github.offlineglass.permission.CONFIG_SYNC"
+    const val SENDER_PERMISSION = "io.github.flpyuk.libreliquidtab.permission.CONFIG_SYNC"
 
     @Volatile private var registered = false
 

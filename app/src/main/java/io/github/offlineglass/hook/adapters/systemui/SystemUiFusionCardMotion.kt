@@ -47,10 +47,10 @@ import kotlin.math.roundToInt
 
 /** Shared motion for the local sticker and the windowless Mi Home surface inside MLCard. */
 internal object SystemUiFusionCardMotion {
-    private const val BOUNDS = "io.github.offlineglass.fusion.CONTENT_BOUNDS"
-    private const val SOURCE = "io.github.offlineglass.fusion.SOURCE_BOUNDS"
-    private const val SOURCE_RELAY = "io.github.offlineglass.fusion.SOURCE_RELAY"
-    private const val HOST_LIFETIME = "io.github.offlineglass.fusion.HOST_LIFETIME"
+    private const val BOUNDS = "io.github.flpyuk.libreliquidtab.fusion.CONTENT_BOUNDS"
+    private const val SOURCE = "io.github.flpyuk.libreliquidtab.fusion.SOURCE_BOUNDS"
+    private const val SOURCE_RELAY = "io.github.flpyuk.libreliquidtab.fusion.SOURCE_RELAY"
+    private const val HOST_LIFETIME = "io.github.flpyuk.libreliquidtab.fusion.HOST_LIFETIME"
     private const val WINDOW = "com.milink.card.frame.library.host.MLCard"
     private const val CREATE_CARD = 1
     private const val UPDATE_REMOTE_VIEW = 8

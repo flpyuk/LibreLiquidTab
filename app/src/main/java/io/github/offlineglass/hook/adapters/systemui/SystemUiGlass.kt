@@ -839,7 +839,7 @@ internal object SystemUiGlass {
                     (if (intent?.getBooleanExtra("panelDrag", false) == true) panelDragStatus() + " " + SystemUiVolumePopup.status() + " nativeScale=" + SystemUiBlur.debugScales() else "") +
                     " ${SystemUiNativePathGlass.dump()} ${SystemUiControlArrangement.status()} headerMask=${SystemUiShadeHeader.draws} scalePercent=${SystemUiBlur.scalePercent(config)} contracts=${diagnostics.joinToString(" | ")}"
             }
-        }, IntentFilter("io.github.offlineglass.action.SYSTEMUI_RENDER_STATUS"), android.Manifest.permission.DUMP, main, Context.RECEIVER_EXPORTED)
+        }, IntentFilter("io.github.flpyuk.libreliquidtab.action.SYSTEMUI_RENDER_STATUS"), android.Manifest.permission.DUMP, main, Context.RECEIVER_EXPORTED)
         probeConnected = true
         if (io.github.offlineglass.BuildConfig.DEBUG) context.registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
@@ -855,7 +855,7 @@ internal object SystemUiGlass {
                 java.io.File(directory, "state.txt").writeText(lines.joinToString("\n"))
                 diagnostic("one-shot input snapshot saved")
             }
-        }, IntentFilter("io.github.offlineglass.action.DEBUG_SYSTEMUI_INPUT"), ConfigContract.CONFIG_SYNC_PERMISSION, main, Context.RECEIVER_EXPORTED)
+        }, IntentFilter("io.github.flpyuk.libreliquidtab.action.DEBUG_SYSTEMUI_INPUT"), ConfigContract.CONFIG_SYNC_PERMISSION, main, Context.RECEIVER_EXPORTED)
     }
 
     fun applyConfig(value: GlassConfig?) {

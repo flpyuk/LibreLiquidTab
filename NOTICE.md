@@ -85,3 +85,8 @@ flpyuk maintains this fork of https://github.com/big-dictator/LiquidTab.
 Changes include the module label and repository link, replacement navigation
 icons, Linux build support, and source and issue tracking. The original
 attributions above apply to the upstream implementation.
+
+LibreLiquidTab 3.0.2-libre.1 uses its own Android application ID, provider
+authority, configuration permission, IPC identifiers and release certificate.
+The About page distinguishes flpyuk from the upstream project. This fork also
+cancels pending Telegram long presses when the shared slider consumes motion.

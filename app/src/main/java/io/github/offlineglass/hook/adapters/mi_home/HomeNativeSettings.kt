@@ -29,8 +29,8 @@ import kotlin.math.roundToInt
 /** Module-owned Binder endpoint. No socket, root host or activation command. */
 internal object HomeNativeSettings {
     const val METHOD = "home_native_endpoint"
-    private const val ENDPOINT = "io.github.offlineglass.home.Settings"
-    private const val CALLBACK = "io.github.offlineglass.home.SettingsCallback"
+    private const val ENDPOINT = "io.github.flpyuk.libreliquidtab.home.Settings"
+    private const val CALLBACK = "io.github.flpyuk.libreliquidtab.home.SettingsCallback"
     private const val RELOAD = IBinder.FIRST_CALL_TRANSACTION + 1
     private const val PROTOCOL = 20
     private const val HYPEROS_NIGHT_MODE = "dark_mode_enable"

@@ -60,7 +60,7 @@ object ConfigContract {
     const val KEY_HOME_GLASMIO_DIFFUSION = "home_fog_fill_strength"
     const val KEY_HOME_SHORTCUT_GLASS_BLUR_RADIUS = "home_shortcut_glass_blur_radius"
     const val KEY_HOME_SHORTCUT_BLUR_RADIUS = "home_shortcut_blur_radius"
-    const val AUTHORITY = "io.github.offlineglass.settings"
+    const val AUTHORITY = "io.github.flpyuk.libreliquidtab.settings"
     val URI: Uri = Uri.parse("content://$AUTHORITY/config")
 
     const val METHOD_GET = "get"
@@ -71,10 +71,10 @@ object ConfigContract {
     const val METHOD_MI_MARKET_TAB_GET = "mi_market_tab_get"
     const val METHOD_MI_MARKET_TAB_SET = "mi_market_tab_set"
 
-    const val ACTION_CONFIG_REQUEST = "io.github.offlineglass.action.CONFIG_REQUEST"
-    const val ACTION_CONFIG_RESPONSE = "io.github.offlineglass.action.CONFIG_RESPONSE"
+    const val ACTION_CONFIG_REQUEST = "io.github.flpyuk.libreliquidtab.action.CONFIG_REQUEST"
+    const val ACTION_CONFIG_RESPONSE = "io.github.flpyuk.libreliquidtab.action.CONFIG_RESPONSE"
     const val EXTRA_REQUEST_PACKAGE = "request_package"
-    const val CONFIG_SYNC_PERMISSION = "io.github.offlineglass.permission.CONFIG_SYNC"
+    const val CONFIG_SYNC_PERMISSION = "io.github.flpyuk.libreliquidtab.permission.CONFIG_SYNC"
 
     const val KEY_PACKAGE = "package"
     const val KEY_REVISION = "config_revision"
@@ -96,7 +96,7 @@ object ConfigContract {
     const val KEY_CORNER_SMOOTHING = "corner_smoothing"
     const val KEY_BAR_HEIGHT = "bar_height"
     const val KEY_GLASMIO_BAR_HEIGHT = "glasmio_bar_height"
-    const val ACTION_GLASMIO_PREVIEW = "io.github.offlineglass.GLASMIO_PREVIEW"
+    const val ACTION_GLASMIO_PREVIEW = "io.github.flpyuk.libreliquidtab.GLASMIO_PREVIEW"
     const val KEY_PREVIEW_TIME = "glasmio_preview_time"
     const val KEY_GLASMIO_TRANSPARENCY = "glasmio_transparency"
     const val KEY_GLASMIO_DIFFUSION_FILL = "glasmio_diffusion_fill"

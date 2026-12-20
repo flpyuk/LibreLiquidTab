@@ -79,7 +79,7 @@ internal object SystemUiMediaCardCorners {
             }
             if (wideCoverBackground == null) {
                 val note = runCatching {
-                    val module = artwork.context.createPackageContext("io.github.offlineglass", 0)
+                    val module = artwork.context.createPackageContext("io.github.flpyuk.libreliquidtab", 0)
                     module.getDrawable(R.drawable.cc_media_cover_note)
                 }.getOrNull() ?: return
                 wideCoverBackground = LayerDrawable(arrayOf(ColorDrawable(0x1affffff), note))

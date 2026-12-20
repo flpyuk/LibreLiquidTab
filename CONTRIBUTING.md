@@ -30,3 +30,16 @@ python3 tools/import_release.py
 - [#27 开发源码](https://github.com/big-dictator/LiquidTab/issues/27) 已在本分支导入 3.0.2。
 - [#29 Telegram 误长按](https://github.com/big-dictator/LiquidTab/issues/29) 已修正共享滑块接管手势后未取消计时器的路径。待真机回归。分别切换 Glasmio 和普通模式，短按后等待超过长按阈值、滑动并松手、触摸后取消，均不应再弹出菜单。原地长按应只出现一次菜单。另测其他应用滑动选项卡。
 - [#34 APK 签名](https://github.com/big-dictator/LiquidTab/issues/34) 上游 3.0.1 和 3.0.2 的 APK 摘要均匹配各自 GitHub Release 记录。Android Build Tools 37.0.0 的 `apksigner verify --verbose --print-certs` 对两者均返回 v3 通过，证书主题为 Android Debug，证书 SHA-256 均为 `30243771a6f9f2e3574cfce8ef8eb4c72c10de45287b395c455548f292f3cf58`。此结果只描述所下载的两个文件，不证明密钥持有人身份或 APK 与源码一致。
+
+## 生成正式包
+
+使用 README 中的 Temurin 21、Android 和 Flutter 环境，在对应提交的干净工作区执行 `./gradlew :app:assembleRelease`。产物为 `app/build/outputs/apk/release/app-release-unsigned.apk`。使用 Android SDK Build Tools 37 的 apksigner 在仓库外签名并验证。示例中的环境变量仅指向本机密钥库文件及目标 APK 路径。
+
+```bash
+apksigner sign --ks "$RELEASE_KEYSTORE" --ks-key-alias libreliquidtab \
+  --out "$SIGNED_APK" app/build/outputs/apk/release/app-release-unsigned.apk
+apksigner verify --verbose --print-certs "$SIGNED_APK"
+zipalign -c -P 16 4 "$SIGNED_APK"
+```
+
+签名证书必须与 README 中的指纹一致。不要将密钥、口令或调试签名用于公开分发。Release 附上签名 APK、SHA256SUMS 和使用原始上游附件生成的 source-audit.csv。

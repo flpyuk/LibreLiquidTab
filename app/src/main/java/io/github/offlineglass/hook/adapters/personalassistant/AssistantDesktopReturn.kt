@@ -11,8 +11,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal object AssistantDesktopReturn {
     const val METHOD = "assistant_widget_desktop_return"
-    const val DESKTOP_READY = "io.github.offlineglass.action.ASSISTANT_DESKTOP_READY"
-    private const val DESCRIPTOR = "io.github.offlineglass.home.SettingsCallback"
+    const val DESKTOP_READY = "io.github.flpyuk.libreliquidtab.action.ASSISTANT_DESKTOP_READY"
+    private const val DESCRIPTOR = "io.github.flpyuk.libreliquidtab.home.SettingsCallback"
     @Volatile private var peer: IBinder? = null
     @Volatile private var nextAttempt = 0L
     private val connecting = AtomicBoolean()

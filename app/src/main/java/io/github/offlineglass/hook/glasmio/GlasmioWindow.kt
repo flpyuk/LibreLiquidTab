@@ -54,7 +54,7 @@ internal class GlasmioContext(base: Context) : ContextWrapper(base) {
     private val moduleResources = cached?.get() ?: runCatching {
         base.packageManager.getResourcesForApplication(XposedBridge.framework().moduleApplicationInfo)
     }.recoverCatching {
-        base.createPackageContext("io.github.offlineglass", 0).resources
+        base.createPackageContext("io.github.flpyuk.libreliquidtab", 0).resources
     }.getOrNull()?.also { cached = java.lang.ref.WeakReference(it) } ?: base.resources
     // The library reads packed symbols from applicationContext.assets.
     // Never retain the Activity through this process-wide resource context.

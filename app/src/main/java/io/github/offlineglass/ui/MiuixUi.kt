@@ -318,14 +318,14 @@ internal fun LiquidHomeGroup(
     Card(Modifier.fillMaxWidth(), allowTilt = false) {
         ManagerLanguageMenu(settings, actions) { }
         ArrowPreference(
-            title = "赞助本项目",
+            title = "赞助上游作者",
             summary = "如果 LiquidTab 对你有帮助，欢迎赞助上游作者",
             startAction = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
             onClick = { onOpenSubpage(ManagerHomeSubpage.DONATION) },
         )
         ArrowPreference(
-            title = "作者",
-            summary = "了解作者与 LiquidTab 项目",
+            title = "关于 LibreLiquidTab",
+            summary = "flpyuk 维护的社区分支 · 源码与问题反馈",
             startAction = { ManagerHomeLeadingIcon(androidx.compose.material.icons.Icons.Filled.Person, tone = HomeIconTone.PINK) },
             onClick = { onOpenSubpage(ManagerHomeSubpage.AUTHOR) },
         )
@@ -399,7 +399,7 @@ private fun MiuixHome(
         item {
             Card(Modifier.fillMaxWidth()) {
                 ArrowPreference(
-                    title = "赞助本项目",
+                    title = "赞助上游作者",
                     summary = "如果 LiquidTab 对你有帮助，欢迎赞助上游作者",
                     startAction = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
                     onClick = { onOpenSubpage(ManagerHomeSubpage.DONATION) },
@@ -409,8 +409,8 @@ private fun MiuixHome(
         item {
             Card(Modifier.fillMaxWidth()) {
                 ArrowPreference(
-                    title = "作者",
-                    summary = "了解作者与 LiquidTab 项目",
+                    title = "关于 LibreLiquidTab",
+                    summary = "flpyuk 维护的社区分支 · 源码与问题反馈",
                     startAction = { ManagerHomeLeadingIcon(androidx.compose.material.icons.Icons.Filled.Person, tone = HomeIconTone.PINK) },
                     onClick = { onOpenSubpage(ManagerHomeSubpage.AUTHOR) },
                 )

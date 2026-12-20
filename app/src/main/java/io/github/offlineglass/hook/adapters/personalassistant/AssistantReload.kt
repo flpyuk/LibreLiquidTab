@@ -14,7 +14,7 @@ import io.github.offlineglass.config.ConfigContract
 import io.github.offlineglass.hook.compat.XposedBridge
 
 internal object AssistantReload {
-    const val ACTION = "io.github.offlineglass.action.RELOAD_ASSISTANT"
+    const val ACTION = "io.github.flpyuk.libreliquidtab.action.RELOAD_ASSISTANT"
     const val EXPECTED_APK = "expected_module_apk"
 
     fun register(context: Context) {

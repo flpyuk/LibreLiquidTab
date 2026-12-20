@@ -40,9 +40,9 @@ enum class ManagerPage(
 
 internal enum class ManagerHomeSubpage(val title: String) {
     NONE("主页"),
-    DONATION("赞助本项目"),
+    DONATION("赞助上游作者"),
     ACKNOWLEDGEMENTS("致谢"),
-    AUTHOR("作者"),
+    AUTHOR("关于 LibreLiquidTab"),
 }
 
 internal enum class HomeParameterSection(val route: String, val title: String) {

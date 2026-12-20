@@ -45,8 +45,8 @@ static AIBinder*home_callback;
 static AIBinder_DeathRecipient*home_death;
 static std::atomic<uintptr_t>home_connection_epoch;
 static void*home_death_cookie;
-static constexpr char home_endpoint_descriptor[]="io.github.offlineglass.home.Settings";
-static constexpr char home_callback_descriptor[]="io.github.offlineglass.home.SettingsCallback";
+static constexpr char home_endpoint_descriptor[]="io.github.flpyuk.libreliquidtab.home.Settings";
+static constexpr char home_callback_descriptor[]="io.github.flpyuk.libreliquidtab.home.SettingsCallback";
 
 extern "C" {
 __attribute__((visibility("hidden"))) unsigned mi_home_widget_startup_pending;
@@ -171,7 +171,7 @@ static void home_bind_widget_startup(){
 static bool home_trusted_manager(unsigned uid){
  if(uid<10000||uid/100000!=getuid()/100000)return false;
  if(home_manager_appid.load())return home_peer_allowed(home_manager_appid.load(),getuid(),uid);
- if(!home_package_uid(uid,"io.github.offlineglass"))return false;
+ if(!home_package_uid(uid,"io.github.flpyuk.libreliquidtab"))return false;
  home_manager_appid=uid%100000;return true;
 }
 static std::string home_private_file(const char*leaf){

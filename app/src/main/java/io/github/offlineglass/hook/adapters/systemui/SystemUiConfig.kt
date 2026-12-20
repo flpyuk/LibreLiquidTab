@@ -13,7 +13,7 @@ import io.github.offlineglass.hook.compat.XposedBridge
 
 /** Routes the manager's SystemUI snapshot to its independent consumers. */
 internal object SystemUiConfig {
-    const val ACTION_RESTART = "io.github.offlineglass.action.RESTART_SYSTEM_UI"
+    const val ACTION_RESTART = "io.github.flpyuk.libreliquidtab.action.RESTART_SYSTEM_UI"
     private const val PACKAGE = "com.android.systemui"
     @Volatile var islandEnabled = false
         private set

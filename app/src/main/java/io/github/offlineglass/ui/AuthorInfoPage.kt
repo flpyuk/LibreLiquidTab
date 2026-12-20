@@ -23,18 +23,17 @@ internal fun AuthorInfoPage(padding: PaddingValues) {
 @Composable
 internal fun AuthorInfoContent(miuix: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ProfileInfoCard("bigdictator", "LiquidTab 作者，欢迎在酷安关注项目动态。",
+        val uriHandler = LocalUriHandler.current
+        InfoLinkCard(miuix, "LibreLiquidTab ${io.github.offlineglass.BuildConfig.VERSION_NAME}",
+            "由 flpyuk 维护 · GNU GPL v3\n$PROJECT_GITHUB_URL",
+            { uriHandler.openUri(PROJECT_GITHUB_URL) })
+        InfoLinkCard(miuix, "问题反馈", "查看已知问题或提交复现步骤",
+            { uriHandler.openUri("$PROJECT_GITHUB_URL/issues") })
+        InfoLinkCard(miuix, "上游项目 · LiquidTab", "github.com/big-dictator/LiquidTab",
+            { uriHandler.openUri("https://github.com/big-dictator/LiquidTab") })
+        ProfileInfoCard("bigdictator", "LiquidTab 原作者，点击访问酷安主页。",
             R.drawable.module_author, AUTHOR_COOLAPK_URL, miuix)
-        ProjectInfoCard(miuix)
     }
-}
-
-@Composable
-private fun ProjectInfoCard(miuix: Boolean) {
-    val uriHandler = LocalUriHandler.current
-    InfoLinkCard(miuix, "LibreLiquidTab · GitHub",
-        "项目源码、版本更新与问题反馈，点击访问 GitHub 项目主页。",
-        { uriHandler.openUri(PROJECT_GITHUB_URL) })
 }
 
 internal const val PROJECT_GITHUB_URL = "https://github.com/flpyuk/LibreLiquidTab"

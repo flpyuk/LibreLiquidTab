@@ -532,7 +532,7 @@ private object XhsGlasmioOptics {
         runCatching {
             if (loader.findLibrary(LIB) == null) {
                 val apk = runCatching { XposedBridge.framework().moduleApplicationInfo.sourceDir }
-                    .getOrElse { context.packageManager.getApplicationInfo("io.github.offlineglass", 0).sourceDir }
+                    .getOrElse { context.packageManager.getApplicationInfo("io.github.flpyuk.libreliquidtab", 0).sourceDir }
                 val abi = if (android.os.Process.is64Bit()) android.os.Build.SUPPORTED_64_BIT_ABIS
                     else android.os.Build.SUPPORTED_32_BIT_ABIS
                 val directory = java.util.zip.ZipFile(apk).use { zip ->

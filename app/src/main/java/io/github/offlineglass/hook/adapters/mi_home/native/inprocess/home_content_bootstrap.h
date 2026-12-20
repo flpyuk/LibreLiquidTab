@@ -38,7 +38,7 @@ struct Api {
  AIBinder*acquire(void*runtime,std::string&why){
   if(!runtime){why="native Runtime not ready";return nullptr;}if(!load(why))return nullptr;
   void*resolver=create(&runtime);if(!resolver){why="native ContentResolver unavailable";return nullptr;}
-  static constexpr char authority[]="io.github.offlineglass.settings",method[]="home_native_endpoint",key[]="endpoint";
+  static constexpr char authority[]="io.github.flpyuk.libreliquidtab.settings",method[]="home_native_endpoint",key[]="endpoint";
   const OptionalStr none{1,{}, {nullptr,0}};
   auto result=call(resolver,{authority,sizeof(authority)-1},{method,sizeof(method)-1},&none,nullptr);
   destroy(resolver);

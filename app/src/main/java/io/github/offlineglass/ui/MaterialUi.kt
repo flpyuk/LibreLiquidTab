@@ -366,7 +366,7 @@ private fun MaterialHome(
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
                 ListItem(
-                    headlineContent = { Text("赞助本项目") },
+                    headlineContent = { Text("赞助上游作者") },
                     supportingContent = { Text("如果 LiquidTab 对你有帮助，欢迎赞助上游作者") },
                     leadingContent = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
                     trailingContent = { Icon(Icons.Filled.ChevronRight, null) },
@@ -379,8 +379,8 @@ private fun MaterialHome(
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
                 ListItem(
-                    headlineContent = { Text("作者") },
-                    supportingContent = { Text("了解作者与 LiquidTab 项目") },
+                    headlineContent = { Text("关于 LibreLiquidTab") },
+                    supportingContent = { Text("flpyuk 维护的社区分支 · 源码与问题反馈") },
                     leadingContent = { ManagerHomeLeadingIcon(androidx.compose.material.icons.Icons.Filled.Person, tone = HomeIconTone.PINK) },
                     trailingContent = { Icon(Icons.Filled.ChevronRight, null) },
                 )
