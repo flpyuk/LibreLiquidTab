@@ -153,6 +153,23 @@ internal object WeChatChatComposerGlass {
     ) {
         var attachment: WeChatChatAttachmentCard? = null
         var compactHeight = 0
+        private var originalLeft = editor.paddingLeft
+        private var appliedLeft = -1
+        private val editorBounds = Rect()
+
+        fun alignEditor(split: Boolean, density: Float) {
+            if (appliedLeft != editor.paddingLeft) originalLeft = editor.paddingLeft
+            var left = originalLeft
+            if (split && editor.isShown && editor.width > 0) {
+                editorBounds.set(0, 0, editor.width, editor.height)
+                row.offsetDescendantRectToMyCoords(editor, editorBounds)
+                val edge = row.height * (1f + io.github.offlineglass.hook.glasmio.GlasmioContactRow.GAP_RATIO)
+                left = maxOf(left, (edge + 12f * density - editorBounds.left).toInt().coerceAtMost(editor.width / 4))
+            }
+            if (editor.paddingLeft != left)
+                editor.setPadding(left, editor.paddingTop, editor.paddingRight, editor.paddingBottom)
+            appliedLeft = left
+        }
         val parent = row.parent as ViewGroup
         val originalParams = LinearLayout.LayoutParams(row.layoutParams as LinearLayout.LayoutParams)
         val header = feed?.let { WeChatChatConversationHeader(scene) }
@@ -354,6 +371,7 @@ internal object WeChatChatComposerGlass {
             material.updateComposerShape(settings.glassmioEnabled, typing || expanded,
                 cornerRadius, continuousInput = true, hold = moving,
                 opening = if (active.editor.isShown && !expanded) gate?.openingProgress ?: -1f else -1f)
+            active.alignEditor(settings.glassmioEnabled && material.composerSeparation > .5f, density)
             active.controls.alignSmile(active.row, material.composerSeparation)
             val menuGlass = visibleAttachment?.updateGlass(footer, active.scene, settings, cornerRadius) == true
             material.updateCompanionShadow(attachment?.shadowBounds, cornerRadius,
@@ -465,6 +483,7 @@ internal object WeChatChatComposerGlass {
             active.feed?.setGestureEdge(false)
             active.feed?.update(0)
             active.feed?.wallpaper?.restoreNative()
+            active.alignEditor(false, 0f)
             active.controls.restore()
             active.attachment?.clear()
             imeGate?.dispose()
