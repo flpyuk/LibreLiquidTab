@@ -52,14 +52,19 @@ internal object RedditAdapter : TargetAdapter {
             }.singleOrNull() ?: error("native expanded-fraction callback ambiguous")
             XposedBridge.hookMethod(callback, object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
-                    if (expansion == null) expansion=RedditExpansion.bind(param.thisObject)
+                    // Some Reddit builds inline the Animatable. The same native callback
+                    // still supplies the visibility fraction without reflective field access.
+                    if (expansion == null) {
+                        val fraction = param.args.firstOrNull() as? Float
+                        if (fraction != null && fraction.isFinite()) expandedFraction = fraction.coerceIn(0f, 1f)
+                    }
                     sessions.values.forEach { it.requestVisibilityFrame() }
                 }
             })
             XposedBridge.hookAllConstructors(screen, object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
-                    expansion=RedditExpansion.bind(param.thisObject)
-                    check(expansion != null) { "native expansion state missing or ambiguous" }
+                    expandedFraction = 1f
+                    expansion = runCatching { RedditExpansion.bind(param.thisObject) }.getOrNull()
                     sampleExpansion()
                 }
             })
@@ -126,6 +131,7 @@ internal object RedditAdapter : TargetAdapter {
         var active = false
         private var ownsNativeVisuals = false
         private var available = true
+        private val semanticsOwners = mutableMapOf<Class<*>, Boolean>()
         private var lastRefresh = 0L
         private var lastReport = ""
         private var artworkTheme = content.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
@@ -153,7 +159,7 @@ internal object RedditAdapter : TargetAdapter {
         private val artworkPaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
         private var captureArtwork: (() -> Unit)? = null
         private var host: java.lang.ref.WeakReference<View>? = null
-        val ready get() = expansion != null && binding != null && proxy.isAttachedToWindow && binding!!.owner.isShown &&
+        val ready get() = binding != null && proxy.isAttachedToWindow && binding!!.owner.isShown &&
             artworks.size == binding!!.tabs.size && artworks.all { it.recorded }
         init {
             proxy.visibility = View.INVISIBLE
@@ -201,7 +207,9 @@ internal object RedditAdapter : TargetAdapter {
             var visited = 0
             fun visit(view: View, depth: Int) {
                 if (depth > 20 || visited++ >= 1600 || view === proxy || view is GlassHostLayout || !view.isShown) return
-                if (view.javaClass.methods.any { it.name == "getSemanticsOwner" && it.parameterCount == 0 }) owners += view
+                if (semanticsOwners.getOrPut(view.javaClass) {
+                        view.javaClass.methods.any { it.name == "getSemanticsOwner" && it.parameterCount == 0 }
+                    }) owners += view
                 if (view is ViewGroup) for (i in 0 until view.childCount) visit(view.getChildAt(i), depth + 1)
             }
             visit(content, 0)
