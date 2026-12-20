@@ -205,6 +205,8 @@ internal object ManagerPortuguese {
         "上下流动强度\n0% 关闭上下方向 · 100% 当前效果" to "Fluxo vertical\n0% desativa o fluxo vertical · 100% usa a intensidade original",
         "折射强度\n100% 原有强度 · 最高 200% · 不影响桌面" to "Intensidade da refração\n100% usa a intensidade original · Máximo de 200% · A tela inicial tem ajuste próprio",
         "使用经典导航键" to "Usar botões de navegação clássicos",
+        "隐藏桌面图标" to "Ocultar ícone do aplicativo",
+        "隐藏后可从 LSPosed 的模块设置重新打开" to "Reabra o aplicativo nas configurações do módulo no LSPosed",
         "顶部渐变模糊" to "Desfoque gradual no topo",
         "在已适配的页面，用渐变模糊替代顶部半透明渐变。" to "Substitui o gradiente translúcido no topo por um desfoque gradual nas páginas compatíveis.",
         "底部渐变模糊" to "Desfoque gradual na parte inferior",

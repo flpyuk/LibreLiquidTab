@@ -1597,6 +1597,14 @@ private fun MaterialSettings(settings: ManagerSettings, padding: PaddingValues, 
             Card(shape = managerMaterialShape()) {
                 Column {
                     ManagerMaterialSettingsRow(settings, MaterialTheme.colorScheme.onSurface, actions::selectManagerMaterial)
+                    LauncherIconSetting { hidden, change ->
+                        MaterialSwitchRow(
+                            title = "隐藏桌面图标",
+                            summary = "隐藏后可从 LSPosed 的模块设置重新打开",
+                            checked = hidden,
+                            onChecked = change,
+                        )
+                    }
                     MaterialSwitchRow(
                         title = "顶部渐变模糊",
                         summary = "在已适配的页面，用渐变模糊替代顶部半透明渐变。",

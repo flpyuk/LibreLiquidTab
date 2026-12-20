@@ -205,6 +205,8 @@ internal object ManagerGerman {
         "上下流动强度\n0% 关闭上下方向 · 100% 当前效果" to "Vertikaler Fluss\n0% aus · 100% normal",
         "折射强度\n100% 原有强度 · 最高 200% · 不影响桌面" to "Brechungsstärke\n100% normal · Max. 200% · Außer Startbildschirm",
         "使用经典导航键" to "Klassische Navigationstasten",
+        "隐藏桌面图标" to "App-Symbol ausblenden",
+        "隐藏后可从 LSPosed 的模块设置重新打开" to "Über die Moduleinstellungen in LSPosed wieder öffnen",
         "顶部渐变模糊" to "Verlaufsunschärfe oben",
         "在已适配的页面，用渐变模糊替代顶部半透明渐变。" to "Ersetzt den halbtransparenten Verlauf oben auf unterstützten Seiten durch zunehmende Unschärfe.",
         "底部渐变模糊" to "Verlaufsunschärfe unten",

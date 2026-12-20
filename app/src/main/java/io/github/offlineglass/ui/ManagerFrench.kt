@@ -205,6 +205,8 @@ internal object ManagerFrench {
         "上下流动强度\n0% 关闭上下方向 · 100% 当前效果" to "Flux vertical\n0% désactivé · 100% normal",
         "折射强度\n100% 原有强度 · 最高 200% · 不影响桌面" to "Intensité de réfraction\n100% normale · Max. 200% · Hors accueil",
         "使用经典导航键" to "Boutons de navigation classiques",
+        "隐藏桌面图标" to "Masquer l’icône du lanceur",
+        "隐藏后可从 LSPosed 的模块设置重新打开" to "Rouvrez l’application depuis les paramètres du module dans LSPosed",
         "顶部渐变模糊" to "Flou progressif en haut",
         "在已适配的页面，用渐变模糊替代顶部半透明渐变。" to "Remplace le dégradé translucide en haut par un flou progressif sur les pages compatibles.",
         "底部渐变模糊" to "Flou progressif en bas",

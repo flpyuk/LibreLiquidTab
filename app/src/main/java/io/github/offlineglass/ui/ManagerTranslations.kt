@@ -193,6 +193,8 @@ internal object ManagerTranslations {
         "上下流动强度\n0% 关闭上下方向 · 100% 当前效果" to "Vertical flow\n0% disables vertical flow · 100% is full strength",
         "折射强度\n100% 原有强度 · 最高 200% · 不影响桌面" to "Refraction strength\n100% original · up to 200% · excludes launcher",
         "使用经典导航键" to "Use classic navigation buttons",
+        "隐藏桌面图标" to "Hide launcher icon",
+        "隐藏后可从 LSPosed 的模块设置重新打开" to "Reopen the app from module settings in LSPosed",
         "顶部渐变模糊" to "Top gradient blur",
         "在已适配的页面，用渐变模糊替代顶部半透明渐变。" to "Replace the translucent top gradient with progressive blur on supported pages.",
         "底部渐变模糊" to "Bottom gradient blur",
