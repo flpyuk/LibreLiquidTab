@@ -24,3 +24,9 @@ python3 tools/import_release.py
 ## 问题处理
 
 先核对看板上的版本与原报告。复现后在本仓库用 Issue 或 PR 记录关联链接、原因和回归步骤。看板仅索引原帖，关闭本地报告不会改动上游状态。
+
+## 首批上游问题核对（2026-12-20）
+
+- [#27 开发源码](https://github.com/big-dictator/LiquidTab/issues/27) 已在本分支导入 3.0.2。
+- [#29 Telegram 误长按](https://github.com/big-dictator/LiquidTab/issues/29) 已修正共享滑块接管手势后未取消计时器的路径。待真机回归。分别切换 Glasmio 和普通模式，短按后等待超过长按阈值、滑动并松手、触摸后取消，均不应再弹出菜单。原地长按应只出现一次菜单。另测其他应用滑动选项卡。
+- [#34 APK 签名](https://github.com/big-dictator/LiquidTab/issues/34) 上游 3.0.1 和 3.0.2 的 APK 摘要均匹配各自 GitHub Release 记录。Android Build Tools 37.0.0 的 `apksigner verify --verbose --print-certs` 对两者均返回 v3 通过，证书主题为 Android Debug，证书 SHA-256 均为 `30243771a6f9f2e3574cfce8ef8eb4c72c10de45287b395c455548f292f3cf58`。此结果只描述所下载的两个文件，不证明密钥持有人身份或 APK 与源码一致。

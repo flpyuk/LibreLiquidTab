@@ -544,6 +544,8 @@ internal interface AppNavigationState {
     fun hostPanelWidth(defaultWidth: Int): Int = defaultWidth
     /** Opt-in measured geometry; keeps optics and input in the panel's real coordinates. */
     fun hostPanelHeight(defaultHeight: Int): Int = defaultHeight
+    /** Observe follow-up events owned by the shared slider without taking over dispatch. */
+    fun onSharedTabMotion(event: android.view.MotionEvent) = Unit
     /** Null uses normal navigation gestures; true/false owns this event's dispatch. */
     fun interceptNavigationTouch(host: View, event: android.view.MotionEvent): Boolean? = null
     /** Some native scenes contain GPU-only assets and cannot be drawn to a Bitmap Canvas. */

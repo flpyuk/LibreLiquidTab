@@ -5479,6 +5479,7 @@ internal fun syncOpticalVisibilityCompanions() {
 
         if (sharedTabTouch && event.actionMasked != MotionEvent.ACTION_DOWN) {
             val finished = event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL
+            appNavigationState?.onSharedTabMotion(event)
             if (finished) sharedTabTouch = false
             appNavigationState?.onBarGesture(if (finished) 2 else 1, this)
             sharedGlass?.gesture(event)

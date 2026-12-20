@@ -160,9 +160,19 @@ internal class TelegramNavigationState(private val host: GlassHostLayout) : AppN
             }
         } else if (handledLongClick) {
             return true
-        } else if (event.actionMasked != MotionEvent.ACTION_MOVE ||
-            abs(event.x - startX) > slop || abs(event.y - startY) > slop) cancelHold()
+        } else {
+            updateHold(event)
+        }
         return null
+    }
+
+    // LibreLiquidTab 2026-12-20: Glasmio consumes the rest of the gesture after DOWN.
+    override fun onSharedTabMotion(event: MotionEvent) = updateHold(event)
+
+    private fun updateHold(event: MotionEvent) {
+        if (held == null) return
+        if (event.actionMasked != MotionEvent.ACTION_MOVE ||
+            abs(event.x - startX) > slop || abs(event.y - startY) > slop) cancelHold()
     }
 
     private val artwork = TelegramArtwork()
