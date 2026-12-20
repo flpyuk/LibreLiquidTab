@@ -20,11 +20,12 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
-import de.robv.android.xposed.XposedBridge
-import de.robv.android.xposed.XC_MethodHook
-import de.robv.android.xposed.XposedHelpers
+import io.github.offlineglass.hook.compat.XposedBridge
+import io.github.offlineglass.hook.compat.XC_MethodHook
+import io.github.offlineglass.hook.compat.XposedHelpers
 import io.github.offlineglass.config.GlassConfig
 import io.github.offlineglass.hook.adapters.TargetAdapterRegistry
+import io.github.offlineglass.hook.adapters.AdapterBarLayout
 import io.github.offlineglass.hook.adapters.AdapterOwnedOverlay
 import io.github.offlineglass.hook.adapters.wechat.WeChatChatTransitionState
 import io.github.offlineglass.targets.TargetSpec
@@ -60,11 +61,34 @@ internal fun globalGlassBottomGapPx(view: View): Int {
         COOLAPK_REFERENCE_SCREEN_HEIGHT_PX).roundToInt().coerceAtLeast(1)
 }
 
+internal fun scaleBottomBarMarginPx(base: Int, percent: Float): Int =
+    if (percent == 100f) base else (base * (percent.coerceIn(50f, 200f) / 100f)).roundToInt()
+
+// The screen reference remains fixed for top bars, search fields and accessories.
+internal fun bottomBarMarginIncreasePx(view: View, config: GlassConfig): Int {
+    val reference = globalGlassBottomGapPx(view) * if (config.classicNavigation) 2 else 1
+    return scaleBottomBarMarginPx(reference, config.bottomBarMarginPercent) - reference
+}
+
+/** Apply the side slider to a full-width panel's own 100% geometry. */
+internal fun fullBottomBarAdjustedWidthPx(
+    baseline: Int, available: Int, density: Float, percent: Float, collapseProgress: Float = 0f,
+): Int {
+    if (percent == 100f || collapseProgress == 1f) return baseline
+    val combinedMargins = (available - baseline).coerceAtLeast(0)
+    val delta = (scaleBottomBarMarginPx(combinedMargins, percent) - combinedMargins)
+        .coerceAtMost((baseline - (128f * density).roundToInt()).coerceAtLeast(0))
+    val animated = (delta * (1f - collapseProgress)).roundToInt()
+    return baseline - (animated / 2) * 2
+}
+
 internal fun glassHostWidthPx(view: View, slots: Int, config: GlassConfig, density: Float): Int {
+    val widthSlots = TargetAdapterRegistry.forPackage(view.context.packageName)
+        ?.hostWidthSlotCount(slots, config) ?: slots
     val legacyAvailableWidth = (view.width - 24f * density).toInt()
         .coerceAtLeast((128f * density).toInt())
-    if (slots < 5) {
-        return min(legacyAvailableWidth, (slots * config.tabWidth * density).toInt())
+    if (widthSlots < 5) {
+        return min(legacyAvailableWidth, (widthSlots * config.tabWidth * density).toInt())
     }
 
     // Five-item bars need the same breathing room on the left and right as the
@@ -76,11 +100,15 @@ internal fun glassHostWidthPx(view: View, slots: Int, config: GlassConfig, densi
     val symmetricAvailableWidth = (screenWidth - sideGap * 2)
         .coerceAtLeast((128f * density).toInt())
     val availableWidth = min(legacyAvailableWidth, symmetricAvailableWidth)
-    return min(availableWidth, (slots * config.tabWidth * density).toInt())
+    return min(availableWidth, (widthSlots * config.tabWidth * density).toInt())
 }
 
-internal fun glassHostHeightPx(density: Float, config: GlassConfig, packageName: String = ""): Int {
-    return (config.barHeight * density).roundToInt().coerceAtLeast(1)
+internal fun glassHostHeightPx(density: Float, config: GlassConfig, packageName: String = "", slots: Int = 5): Int {
+    val glasmio = config.glassmioEnabled && config.liquidGlassEnabled && !config.solidBarEnabled
+    val height = if (glasmio) config.glasmioBarHeight else config.barHeight
+    return io.github.offlineglass.rendering.BottomBarIndicatorStyle.compactBarHeightPx(
+        height.coerceIn(GlassConfig.MIN_BAR_HEIGHT, GlassConfig.MAX_BAR_HEIGHT), density, glasmio,
+    )
 }
 
     /**
@@ -128,25 +156,66 @@ internal fun symmetricGlassHostWidthPx(
     density: Float,
     config: GlassConfig,
     slots: Int,
+    compound: AdapterBarLayout? = null,
 ): Int {
+    if (compound != null && compound.actionIndex >= 0 && compound.actionSize > 0f &&
+        compound.navigationIndices.size in 3..4) {
+        return glassHostWidthPx(view, 5, config, density)
+    }
+    val adapter = TargetAdapterRegistry.forPackage(view.context.packageName)
+    val referenceSlots = adapter?.hostWidthSlotCount(slots, config) ?: slots
+    if (referenceSlots != slots) {
+        // Install-time and live configuration updates enter this path for
+        // fewer tabs. Honor the adapter's five-tab reference before the
+        // generic compact-width calculation can overwrite it.
+        return glassHostWidthPx(view, referenceSlots, config, density)
+    }
     val screenWidth = view.width.coerceAtLeast(
         view.resources.displayMetrics.widthPixels,
     )
     val fullWidth = (screenWidth - 2 * symmetricGlassSideMarginPx(view, density))
         .coerceAtLeast((4 * config.tabWidth * density).toInt())
-    if (slots >= 4) return fullWidth
-    val slotWidth = (fullWidth - 8f * density) / 4f
-    return (8f * density + slotWidth * slots)
-        .toInt()
-        .coerceAtLeast((slots * config.tabWidth * density).toInt())
+    fun tabRowWidth(count: Int): Int {
+        if (count >= 4) return fullWidth
+        val slotWidth = (fullWidth - 8f * density) / 4f
+        return (8f * density + slotWidth * count)
+            .toInt()
+            .coerceAtLeast((count * config.tabWidth * density).toInt())
+    }
+    if (adapter?.alwaysFullTabWidth == true) return fullWidth
+    return adapter?.compactHostWidth(config, density, glassHostHeightPx(density, config), ::tabRowWidth)
+        ?: tabRowWidth(slots)
 }
 
 object GlassInstaller {
+    // Vendor capability discovery, including absence, is a class-level result.
+    // Never throw a missing-method exception on every native pre-draw.
+    private val immersiveStubGetters = HashMap<Class<*>, java.lang.reflect.Method?>()
+    private fun nativeImmersiveStub(decor: View): Any? {
+        val type = decor.javaClass
+        val getter = synchronized(immersiveStubGetters) {
+            if (!immersiveStubGetters.containsKey(type)) {
+                var owner: Class<*>? = type
+                var found: java.lang.reflect.Method? = null
+                while (owner != null && found == null) {
+                    found = owner.declaredMethods.singleOrNull {
+                        it.name == "getDecorViewImmersiveStub" && it.parameterCount == 0 &&
+                            !java.lang.reflect.Modifier.isStatic(it.modifiers)
+                    }?.apply { isAccessible = true }
+                    owner = owner.superclass
+                }
+                immersiveStubGetters[type] = found
+            }
+            immersiveStubGetters[type]
+        } ?: return null
+        return runCatching { getter.invoke(decor) }.getOrNull()
+    }
+
     private val installed = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
     // Apps whose bottom bar is a natively floating pill inside a full-width
     // container: the host must follow the pill's real geometry instead of the
     // module's symmetric floating layout.
-    private val floatingPillKeys = setOf("mi_gallery", "mi_theme")
+    private val floatingPillKeys = setOf("mi_theme")
     // Theme Store's pill expands from the center right after attach, so the
     // first scans report a fraction of the final width. Track the last measured
     // rect per navigation and only trust geometry that was stable across two
@@ -158,6 +227,15 @@ object GlassInstaller {
     @Volatile
     private var lastPillRectTime = 0L
     private val activeHosts = WeakHashMap<Activity, WeakReference<GlassHostLayout>>()
+    internal fun hasActiveNavigationBinding(activity: Activity, source: ViewGroup? = null): Boolean {
+        val host = activeHosts[activity]?.get() ?: return false
+        val navigation = host.navigationSource ?: return false
+        val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return false
+        val hostContainer = TargetAdapterRegistry.forPackage(activity.packageName)?.navigationHostContainer(content) ?: content
+        return host.isAttachedToWindow && host.parent === hostContainer &&
+            navigation.isAttachedToWindow && navigation.isShown && navigation.width > 0 && navigation.height > 0 &&
+            navigation.rootView === activity.window.decorView && (source == null || navigation === source)
+    }
     private val navigationImmersiveApplied = WeakHashMap<Activity, Boolean>()
     private val originalNavigationBarState = WeakHashMap<Activity, NavigationBarState>()
     private val qqReadiness = WeakHashMap<ViewGroup, QqReadiness>()
@@ -242,9 +320,7 @@ object GlassInstaller {
         if (!enabled && WeChatChatTransitionState.isExiting(activity)) return
         val requiredFlags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        val immersiveStub = runCatching {
-            XposedHelpers.callMethod(decor, "getDecorViewImmersiveStub")
-        }.getOrNull()
+        val immersiveStub = nativeImmersiveStub(decor)
         val original = originalNavigationBarState.getOrPut(activity) {
             NavigationBarState(
                 systemUiVisibility = decor.systemUiVisibility,
@@ -372,6 +448,9 @@ object GlassInstaller {
             if (row !== navigation) return install(activity, row, visibleSlots, rawConfig, spec)
         }
         if (TargetAdapterRegistry.forSpec(spec)?.acceptsNavigationSource(navigation) == false) return false
+        if (navigation in installed &&
+            TargetAdapterRegistry.forSpec(spec)?.recheckNavigationBindingOnLayout == true &&
+            !hasActiveNavigationBinding(activity, navigation)) installed.remove(navigation)
         if (navigation in installed || navigation.parent is GlassHostLayout) {
             TargetAdapterRegistry.forSpec(spec)?.suppressNativeBottomChromeOnRebind(navigation)
             return true
@@ -379,6 +458,7 @@ object GlassInstaller {
         val parent = navigation.parent as? ViewGroup ?: return false
         TargetAdapterRegistry.forSpec(spec)?.suppressNativeBottomChrome(navigation)
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return false
+        val hostContainer = TargetAdapterRegistry.forSpec(spec)?.navigationHostContainer(content) ?: content
         if (navigation === content || navigation === activity.window.decorView) return false
         if (spec.key == "qq" && !isActiveQqNavigation(activity, navigation)) return false
 
@@ -388,6 +468,7 @@ object GlassInstaller {
         val originalParentBackground = parent.background
         val originalNavigationAlpha = navigation.alpha
         val originalNavigationBackground = navigation.background
+        val managesSourceAppearance = TargetAdapterRegistry.forSpec(spec)?.managesNavigationSourceAppearance == true
         val originalPadding = intArrayOf(
             navigation.paddingLeft,
             navigation.paddingTop,
@@ -454,15 +535,12 @@ object GlassInstaller {
             } else null
             val hostWidth = pillRect?.width()
                 ?: glassHostWidthPx(content, visibleSlots, config, density)
-            val hostHeight = if (TargetAdapterRegistry.forSpec(spec)?.floatingPillUsesConfiguredHeight == true) {
-                // Amap renders its own centered icons/labels, so it follows the
-                // module's configured bar height instead of the short native
-                // pill; the host is bottom-anchored, so it grows upward safely.
-                glassHostHeightPx(density, config, activity.packageName)
-            } else {
+            val configuredHostHeight = glassHostHeightPx(density, config, activity.packageName, visibleSlots)
+            val hostHeight = if (isFileManagerActionBar && visibleSlots > 4) {
+                // Native multi-select actions are not a tab navigation bar.
                 pillRect?.height()
-                    ?: glassHostHeightPx(density, config, activity.packageName)
-            }
+                    ?: configuredHostHeight
+            } else configuredHostHeight
             if (spec.key == "qq" || TargetAdapterRegistry.forSpec(spec)?.logNavigationHierarchy == true) {
                 logBottomHierarchy(navigation, content, spec.key.uppercase())
             }
@@ -474,7 +552,7 @@ object GlassInstaller {
             val looksLikeBottomShell = parent !== content &&
                 parent.height in 1..(196f * density).toInt() &&
                 parent.width >= content.width * 0.5f
-            if (looksLikeBottomShell || parent.height <= (196f * density).toInt()) {
+            if (!managesSourceAppearance && (looksLikeBottomShell || parent.height <= (196f * density).toInt())) {
                 parent.background = ColorDrawable(Color.TRANSPARENT)
             }
             // WeChat: preserve the original parent background so Xiaomi's
@@ -487,7 +565,6 @@ object GlassInstaller {
                 spec.supportsPostButton -> setOf(slots / 2)
                 // The rightmost gallery entry is the standalone search button:
                 // it stays a plain tap target and never receives the slider.
-                spec.key == "mi_gallery" -> setOf((slots - 1).coerceAtLeast(0))
                 // The file manager's main tab bar mirrors the gallery: 最近/浏览
                 // tabs plus a standalone circular search key on the right.
                 // The multi-select action bar (split_action_bar) is all plain
@@ -508,14 +585,16 @@ object GlassInstaller {
             content.clipChildren = false
             content.clipToPadding = false
             TargetAdapterRegistry.forSpec(spec)?.prepareContentForInstall(content)
-            navigation.background = ColorDrawable(Color.TRANSPARENT)
-            clearNavigationSurfaces(navigation)
-            TargetAdapterRegistry.forSpec(spec)?.suppressNativeBottomChrome(navigation)
-            if (spec.key == "qq" || TargetAdapterRegistry.forSpec(spec)?.clearSourceSelectionSurfaces == true) {
-                clearTabSelectionSurfaces(navigation, slots)
+            if (!managesSourceAppearance) {
+                navigation.background = ColorDrawable(Color.TRANSPARENT)
+                clearNavigationSurfaces(navigation)
+                TargetAdapterRegistry.forSpec(spec)?.suppressNativeBottomChrome(navigation)
+                if (spec.key == "qq" || TargetAdapterRegistry.forSpec(spec)?.clearSourceSelectionSurfaces == true) {
+                    clearTabSelectionSurfaces(navigation, slots)
+                }
+                navigation.setPadding(originalPadding[0], originalPadding[1], originalPadding[2], 0)
+                applyGlassOptions(navigation, slots, config, spec, density, hostWidth, hostHeight)
             }
-            navigation.setPadding(originalPadding[0], originalPadding[1], originalPadding[2], 0)
-            applyGlassOptions(navigation, slots, config, spec, density, hostWidth, hostHeight)
             if (spec.key == "mi_theme") {
                 // The theme store pill paints its moving selection indicator on
                 // a dedicated OverlayView that sits above the four tab rows.
@@ -542,12 +621,12 @@ object GlassInstaller {
             // is stable, preserving optical and gesture state across the swap.
             val existingHost = activeHosts[activity]?.get()
                 ?.takeIf {
-                    it.isAttachedToWindow && it.parent === content
+                    it.isAttachedToWindow && it.parent === hostContainer
                 }
             if (existingHost != null) {
                 existingHost.rebindNavigationSource(navigation, qqBottomChrome, config)
                 qqBottomChrome.forEach { it.visibility = View.INVISIBLE }
-                navigation.alpha = 0f
+                if (!managesSourceAppearance) navigation.alpha = 0f
                 if (TargetAdapterRegistry.forSpec(spec)?.navigationImmersionOverride != null) {
                     updateAdapterNavigationBarForPage(activity)
                 } else {
@@ -573,6 +652,11 @@ object GlassInstaller {
                 // search key as a plain tap target.
                 sliderEnabled = spec.key != "mi_file_manager" ||
                     resourceEntryName(navigation) != FILE_MANAGER_ACTION_BAR_ID,
+                // Only installed main bottom bars own cold-tab scheduling.
+                adjustsBottomBarMargins = !isFileManagerActionBar,
+                ownsNavigationEdge = !isFileManagerActionBar,
+                primaryNavigationHost = TargetAdapterRegistry.forSpec(spec)
+                    ?.defersColdTapUntilMotionSettles == true,
             ).apply {
                 // WeChat uses the same explicit tight shadow drawn by the
                 // manager bar. Do not stack Android's strongly downward-biased
@@ -601,7 +685,9 @@ object GlassInstaller {
                     0
                 }
             val finalWidth = if (symmetricFloatingLayout) {
-                symmetricGlassHostWidthPx(content, density, config, visibleSlots)
+                val compound = TargetAdapterRegistry.forSpec(spec)
+                    ?.barLayout(config, hostWidth, hostHeight, density, slots)
+                symmetricGlassHostWidthPx(content, density, config, visibleSlots, compound)
             } else {
                 hostWidth
             }
@@ -617,11 +703,13 @@ object GlassInstaller {
                     // Pin the same pill but reposition it to spec: width, centred
                     // slot distribution and equal three-way margins.
                     FrameLayout.LayoutParams(
-                        symmetricGlassHostWidthPx(content, density, config, visibleSlots),
+                        createdHost.fitBottomBarWidth(content,
+                            symmetricGlassHostWidthPx(content, density, config, visibleSlots), visibleSlots),
                         hostHeight,
                     ).apply {
                         gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                        bottomMargin = glassHostBottomMarginPx(content, config)
+                        bottomMargin = glassHostBottomMarginPx(content, config) +
+                            createdHost.bottomBarMarginIncrease(content)
                     }
                 } else {
                     FrameLayout.LayoutParams(hostWidth, hostHeight).apply {
@@ -629,16 +717,20 @@ object GlassInstaller {
                         leftMargin = pillRect.left
                         rightMargin = (content.width - pillRect.right).coerceAtLeast(0)
                         val nativeBottom = (content.height - pillRect.bottom).coerceAtLeast(0)
-                        bottomMargin = nativeBottom * if (config.classicNavigation) 2 else 1
+                        if (!isFileManagerActionBar) createdHost.nativeBottomBarGap = nativeBottom
+                        val base = nativeBottom * if (config.classicNavigation) 2 else 1
+                        bottomMargin = createdHost.adjustNativeBottomBarMargin(base)
                     }
                 }
             } else {
-                FrameLayout.LayoutParams(finalWidth, hostHeight).apply {
+                val compound = TargetAdapterRegistry.forSpec(spec)?.barLayout(config, finalWidth, hostHeight, density, slots)
+                val fittedWidth = createdHost.fitBottomBarWidth(content, finalWidth, visibleSlots, compound)
+                FrameLayout.LayoutParams(fittedWidth, hostHeight).apply {
                     gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                    bottomMargin = desiredBottomMargin
+                    bottomMargin = desiredBottomMargin + createdHost.bottomBarMarginIncrease(content)
                 }
             }
-            content.addView(createdHost, hostParams)
+            hostContainer.addView(createdHost, hostParams)
             activeHosts[activity] = WeakReference(createdHost)
             if (spec.key == "mi_theme") {
                 // The install-time hide already ran; force the projection to
@@ -652,7 +744,7 @@ object GlassInstaller {
                 ensureNavigationBarImmersion(activity)
             }
             qqBottomChrome.forEach { it.visibility = View.INVISIBLE }
-            if (TargetAdapterRegistry.forSpec(spec)?.keepNavigationSourceVisible != true) {
+            if (!managesSourceAppearance && TargetAdapterRegistry.forSpec(spec)?.keepNavigationSourceVisible != true) {
                 navigation.alpha = 0f
             }
             installed += navigation

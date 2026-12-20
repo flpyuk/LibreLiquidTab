@@ -32,6 +32,7 @@ internal class NeteasePlayerState {
     var nativeBarTitle: View? = null
     var playerSceneProbeTarget: View? = null
     val visiblePlayerChildren = ArrayList<View>()
+    var discLayout: NeteaseDiscLayout? = null
     var visibleChildrenTarget: View? = null
     var hasNavigationBar = true
     var lastHomeSelected = -1
@@ -89,6 +90,7 @@ internal class NeteasePlayerState {
     val playerBitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     val playerTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = false }
     val playerStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    val glassEdge = io.github.offlineglass.rendering.NativeGlassEdge()
     val bottomBarRect = RectF()
     val albumCirclePath = Path()
 }
