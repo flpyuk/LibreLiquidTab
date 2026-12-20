@@ -129,6 +129,16 @@ public final class ChatGptNativeContract {
         return vector.owner.equals(LAYOUT)&&args(vector)&&args(list)&&vector.result.equals(list.owner)
             &&list.result.equals(b.ref.result)&&type(LAYOUT).fields.stream().anyMatch(f->f.type.equals(vector.result));
     }
+    // Compose builds may reorder the two reference arguments of Shape.createOutline.
+    private String outlineDensity(Ref ref, String direction) {
+        if (ref.args.size()!=3 || !ref.args.get(0).equals("J") || !index.hasType(ref.result)) return null;
+        int pos = ref.args.indexOf(direction);
+        if (pos!=1 && pos!=2) return null;
+        String density = ref.args.get(3-pos);
+        if (density.equals(direction) || !index.hasType(density)) return null;
+        return type(density).methods.stream().anyMatch(m -> m.ref.name.equals("getDensity")
+            && args(m.ref) && m.ref.result.equals("F")) ? density : null;
+    }
     private void bindDrawing(){
         Ref content=unique("scope.content",all().stream().filter(b->args(b.ref)&&b.ref.result.equals("V")&&
             b.strings.stream().anyMatch(s->s.startsWith("Attempting to drawContent for a `null` node"))).map(b->b.ref).toList());
@@ -159,28 +169,29 @@ public final class ChatGptNativeContract {
         String wrapper=unique("canvas.type",wrappers.stream().filter(w->type(w).interfaces.contains(canvasApi)&&
             type(w).methods.stream().anyMatch(b->b.calls.stream().anyMatch(c->c.owner.equals("Landroid/graphics/Canvas;")&&c.name.equals("drawPath")))).toList());
         if(wrapper!=null)field("canvas.native",wrapper,f->f.type.equals("Landroid/graphics/Canvas;"));
-        // A Background draws content, caches an outline, and has a Shape field
-        // with the packed-size/layout-direction/density -> outline contract.
+        Predicate<Body> isOutline = m -> outlineDensity(m.ref, direction.result) != null;
+        Predicate<Field> isShape = f -> index.hasType(f.type) && type(f.type).methods.stream().anyMatch(isOutline);
         List<Body> backgrounds=all().stream().filter(b->b.ref.result.equals("V")&&args(b.ref,scope)&&b.calls.contains(content)&&
             type(b.ref.owner).fields.stream().filter(f->f.type.equals("F")).count()==1&&
             type(b.ref.owner).fields.stream().filter(f->f.type.equals("J")).count()>=2&&
-            type(b.ref.owner).fields.stream().anyMatch(f->index.hasType(f.type)&&type(f.type).methods.stream().anyMatch(m->
-                m.ref.args.size()==3&&m.ref.args.get(0).equals("J")&&m.ref.args.get(1).equals(direction.result)&&
-                index.hasType(m.ref.args.get(2))&&type(m.ref.args.get(2)).methods.stream().anyMatch(d->d.ref.name.equals("getDensity"))))).toList();
+            type(b.ref.owner).fields.stream().anyMatch(isShape)).toList();
         Ref draw=unique("background.draw",backgrounds.stream().map(b->b.ref).toList());
         if(draw==null)return;String background=draw.owner;unique("background.type",List.of(background));
-        List<Field> shapes=type(background).fields.stream().filter(f->index.hasType(f.type)&&type(f.type).methods.stream().anyMatch(m->m.ref.args.size()==3&&m.ref.args.get(0).equals("J")&&m.ref.args.get(1).equals(direction.result))).toList();
+        List<Field> shapes=type(background).fields.stream().filter(isShape).toList();
         Field shape=unique("background.shape",shapes.stream().filter(f->!body(draw).writes.contains(f)).toList());
         if(shape!=null)try { bindComposerFade(node,background,shape.type); }
         catch(RuntimeException e){roles.setProperty("fade.failure",e.toString());}
-        if(shape!=null)method("shape.outline",shape.type,b->b.ref.args.size()==3&&b.ref.args.get(0).equals("J")&&b.ref.args.get(1).equals(direction.result));
+        Ref outline = shape == null ? null : method("shape.outline", shape.type, isOutline);
         Field canvasScope=unique("scope.canvasScope",body(direction).reads.stream().filter(f->f.owner.equals(scope)).toList());
         if(canvasScope!=null){
             Field params=unique("scope.parameters",body(direction).reads.stream().filter(f->f.owner.equals(canvasScope.type)).toList());
             if(params!=null){
                 field("parameters.size",params.type,f->f.type.equals("J"));
                 field("parameters.direction",params.type,f->f.type.equals(direction.result));
-                if(shape!=null){Ref outline=type(shape.type).methods.get(0).ref;if(outline.args.size()==3)field("parameters.density",params.type,f->f.type.equals(outline.args.get(2)));}
+                if (outline != null) {
+                    String density = outlineDensity(outline, direction.result);
+                    field("parameters.density", params.type, f -> f.type.equals(density));
+                }
                 field("parameters.canvas",params.type,f->f.type.equals(canvasApi));
             }
         }
@@ -198,7 +209,8 @@ public final class ChatGptNativeContract {
         if(root!=null)unique("coordinate.screen",packed.stream().filter(b->b.calls.contains(root)&&b.reads.stream().anyMatch(f->f.owner.equals(VIEW)&&f.type.equals("[F"))).map(b->b.ref).toList());
         Ref matrix=method("coordinate.relativeMatrix",coord,b->b.ref.result.equals("V")&&b.ref.args.size()==2&&b.ref.args.get(1).equals("[F")&&!b.ref.args.get(0).equals(coord));
         if(matrix!=null){String coordsApi=matrix.args.get(0);method("coordinate.size",coordsApi,b->args(b.ref)&&b.ref.result.equals("J"));}
-        field("layout.owner",LAYOUT,f->f.type.equals("Landroidx/compose/ui/node/Owner;"));
+        // Some Compose builds specialize the Owner field to AndroidComposeView.
+        field("layout.owner",LAYOUT,f->f.type.equals("Landroidx/compose/ui/node/Owner;") || f.type.equals(VIEW));
         Ref placed=method("layout.placed",LAYOUT,b->args(b.ref)&&b.ref.result.equals("Ljava/lang/Boolean;"));
         method("layout.children",LAYOUT,this::childrenGetter);
         unique("node.delegate",body(content).reads.stream().filter(f->f.type.equals(node)&&!f.owner.equals(node)).toList());
@@ -221,7 +233,7 @@ public final class ChatGptNativeContract {
         } catch (RuntimeException error) {
             roles.setProperty("semanticsChangesFailure", error.toString());
         }
-        Ref outline=shape==null?null:type(shape.type).methods.stream().filter(b->b.ref.args.size()==3&&b.ref.args.get(0).equals("J")&&b.ref.args.get(1).equals(direction.result)).map(b->b.ref).findFirst().orElse(null);
+
         if(outline!=null){
             // A border draws content first, then outlines the shape and rounds its stroke to pixels.
             unique("border.draw",all().stream().filter(m->args(m.ref,scope)&&m.ref.result.equals("V")

@@ -32,9 +32,10 @@ internal object ChatGptBindings {
         private set
     var exteriorShadow = false
         private set
+    private var densityFirst = false
     private var started = false
     private var finished = false
-    private const val SCHEMA = "chatgpt-semantic-contract-14"
+    private const val SCHEMA = "chatgpt-semantic-contract-15"
 
     fun ensure(activity: Activity): Boolean {
         if (ready) return true
@@ -80,6 +81,11 @@ internal object ChatGptBindings {
                     val glass = discovery.handles.getValue(Capability.GLASS)
                     runCatching {
                         publish(glass.getOrThrow())
+                        val args = method("shape.outline").parameterTypes.toList()
+                        val direction = field("parameters.direction").type
+                        val density = field("parameters.density").type
+                        densityFirst = args == listOf(Long::class.javaPrimitiveType, density, direction)
+                        require(densityFirst || args == listOf(Long::class.javaPrimitiveType, direction, density))
                         ChatGptComposeBackground.installResolved()
                         ready = true
                     }.onFailure { ChatGptDiagnostics.report(app, "contractFailure", it.toString()) }
@@ -188,6 +194,12 @@ internal object ChatGptBindings {
     fun type(role:String)=handles.types.getValue(role)
     fun read(role:String,target:Any):Any?=field(role).get(target)
     fun call(role:String,target:Any?,vararg args:Any?):Any?=method(role).invoke(target,*args)
+    fun outline(shape: Any, size: Long, direction: Any?, parameters: Any): Any {
+        val density = read("parameters.density", parameters)
+        val method = method("shape.outline")
+        return if (densityFirst) method.invoke(shape, size, density, direction)!!
+            else method.invoke(shape, size, direction, density)!!
+    }
     fun layout(node:Any):Any?=read("node.coordinate",node)?.let { read("coordinate.layout",it) }
     fun outer(layout:Any):Any=call("layout.outer",layout)!!
     @Suppress("UNCHECKED_CAST") fun children(layout:Any):List<Any> = call("layout.children",layout) as List<Any>

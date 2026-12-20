@@ -43,3 +43,15 @@ zipalign -c -P 16 4 "$SIGNED_APK"
 ```
 
 签名证书必须与 README 中的指纹一致。不要将密钥、口令或调试签名用于公开分发。Release 附上签名 APK、SHA256SUMS 和使用原始上游附件生成的 source-audit.csv。
+
+## ChatGPT 适配回归
+
+在 Android 16、ChatGPT 1.2026.349 上验证了首次扫描、缓存冷启动、聊天与探索往返、输入框和搜索框的玻璃渲染。部分可选阴影与渐变接口未匹配。测试新版本时，用 JDK 21 对本地 ChatGPT 安装包进行以下检查，APK 和设备数据均留在仓库外。
+
+```bash
+classes=$(mktemp -d)
+javac -d "$classes" app/src/main/java/io/github/offlineglass/hook/adapters/chatgpt/ChatGptNativeContract.java tools/tests/ChatGptContractTest.java
+java -cp "$classes" io.github.offlineglass.hook.adapters.chatgpt.ChatGptContractTest /path/to/base.apk /path/to/split_orbit.apk
+```
+
+传入 base.apk 和实际包含代码的 split APK。核心接口缺失时测试失败，可选接口单独列出。实机还需检查 `Android/data/com.openai.chatgpt/files/liquidtab-chatgpt-status.txt` 中的 `contract`、`bottomBarRender` 和 `material.COMPOSER`，并确认底栏可切换。

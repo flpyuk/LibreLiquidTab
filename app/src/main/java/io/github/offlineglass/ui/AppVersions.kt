@@ -39,7 +39,7 @@ private val supportedVersions = mapOf(
     "com.tencent.mm" to "8.0.81", // 微信
     "com.supwisdom.xjtu" to "2.2.50", // 移动交通大学
     "com.zhihu.android" to "11.20.0", // 知乎
-    "com.openai.chatgpt" to "1.2026.335", // ChatGPT
+    "com.openai.chatgpt" to "1.2026.349", // ChatGPT
     "com.huawei.health" to "17.0.11.300", // 华为运动健康
     "com.twitter.android" to "12.51.0-prod.01", // X
     "com.instagram.android" to "458.0.0.58.163", // Instagram

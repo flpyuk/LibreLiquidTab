@@ -190,7 +190,7 @@ internal object ChatGptComposeBackground {
                     val direction=b.read("parameters.direction",parameters)
                     val cached=shapes[owner]
                     val shape=if(cached!=null&&cached.factory===factory&&cached.size==size&&cached.direction==direction)cached.shape else {
-                        val outline=b.call("shape.outline",factory,size,direction,b.read("parameters.density",parameters))!!
+                        val outline = b.outline(factory, size, direction, parameters)
                         val path=Path();val radii=FloatArray(8)
                         when {
                             b.type("outline.round").isInstance(outline)->{
