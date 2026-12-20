@@ -34,6 +34,7 @@ internal object ManagerPortuguese {
         "已启用" to "Ativados",
         "请作者喝杯咖啡" to "Pague um café ao autor",
         "赞助作者" to "Apoiar o autor",
+        "支持 LibreLiquidTab 维护者或 LiquidTab 原作者" to "Apoiar o mantenedor do LibreLiquidTab ou o autor do LiquidTab",
         "赞助本项目" to "Apoiar este projeto",
         "如果 LiquidTab 对你有帮助，欢迎赞助本项目" to "Se o LiquidTab for útil para você, considere apoiar o projeto",
         "作者" to "Autor",

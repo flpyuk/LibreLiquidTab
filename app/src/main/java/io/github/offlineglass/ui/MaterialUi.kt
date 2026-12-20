@@ -366,8 +366,8 @@ private fun MaterialHome(
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
                 ListItem(
-                    headlineContent = { Text("赞助上游作者") },
-                    supportingContent = { Text("如果 LiquidTab 对你有帮助，欢迎赞助上游作者") },
+                    headlineContent = { Text("赞助本项目") },
+                    supportingContent = { Text("支持 LibreLiquidTab 维护者或 LiquidTab 原作者") },
                     leadingContent = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
                     trailingContent = { Icon(Icons.Filled.ChevronRight, null) },
                 )
@@ -416,7 +416,6 @@ private fun MaterialHomeSubpage(page: ManagerHomeSubpage, padding: PaddingValues
     when (page) {
         ManagerHomeSubpage.AUTHOR -> AuthorInfoPage(padding)
         ManagerHomeSubpage.DONATION -> {
-            val uriHandler = LocalUriHandler.current
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -427,8 +426,7 @@ private fun MaterialHomeSubpage(page: ManagerHomeSubpage, padding: PaddingValues
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                item { DonationQrImage() }
-
+                donationCards(miuix = false)
             }
         }
         ManagerHomeSubpage.ACKNOWLEDGEMENTS -> LazyColumn(

@@ -2,6 +2,13 @@ package io.github.offlineglass.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -53,16 +60,30 @@ internal fun ManagerHomeLeadingIcon(image: ImageVector, modifier: Modifier = Mod
     }
 }
 
+internal fun LazyListScope.donationCards(miuix: Boolean) {
+    item { DonationCard(miuix, "LibreLiquidTab · iruanp.com", R.drawable.libre_donation_qr) }
+    item { DonationCard(miuix, "LiquidTab · bigdictator", R.drawable.donation_qr) }
+}
+
 @Composable
-internal fun DonationQrImage(modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(R.drawable.donation_qr),
-        contentDescription = managerText("作者赞赏码"),
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color.White),
-        contentScale = ContentScale.Fit,
-    )
+private fun DonationCard(miuix: Boolean, recipient: String, image: Int) {
+    val content: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (miuix) ManagerMiuixText(recipient, style = MiuixTheme.textStyles.body1)
+            else ManagerMaterialText(recipient, style = MaterialTheme.typography.titleMedium)
+            Image(
+                painter = painterResource(image),
+                contentDescription = "$recipient · ${managerText("作者赞赏码")}",
+                modifier = Modifier.padding(top = 12.dp).widthIn(max = 360.dp)
+                    .fillMaxWidth().aspectRatio(1f)
+                    .clip(RoundedCornerShape(16.dp)).background(Color.White),
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
+    if (miuix) ManagerStyleCard(Modifier.fillMaxWidth(), allowTilt = false) { content() }
+    else ManagerMaterialCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) { content() }
 }

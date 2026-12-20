@@ -38,6 +38,7 @@ internal object ManagerTranslations {
         "适配应用" to "Supported apps", "已启用" to "Enabled",
         "请作者喝杯咖啡" to "Buy the developer a coffee",
         "赞助作者" to "Support the developer",
+        "支持 LibreLiquidTab 维护者或 LiquidTab 原作者" to "Support the LibreLiquidTab maintainer or the original LiquidTab developer",
         "赞助本项目" to "Support this project",
         "如果 LiquidTab 对你有帮助，欢迎赞助本项目" to "If LiquidTab helps you, consider supporting this project",
         "作者" to "Author",

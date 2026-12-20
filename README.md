@@ -50,4 +50,4 @@ bash tools/shader-tools.sh "$FLUTTER_SHADER_TOOLS"
 
 感谢 [big-dictator](https://github.com/big-dictator/LiquidTab) 和上游贡献者。液态玻璃实现参考并改编了 [Kyant0 的 AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)，部分效果使用 [NEORUAA 的 Glasmio](https://github.com/NEORUAA/Glasmio)。
 
-项目代码沿用 [GNU GPL v3](LICENSE)。第三方组件与资源见 [NOTICE.md](NOTICE.md) 和 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。应用内原作者资料与赞助二维码指向上游作者。
+项目代码沿用 [GNU GPL v3](LICENSE)。第三方组件与资源见 [NOTICE.md](NOTICE.md) 和 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。应用内「赞助本项目」页依次展示 LibreLiquidTab 维护者 iruanp.com 和 LiquidTab 原作者 bigdictator 的赞赏码。

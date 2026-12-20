@@ -42,6 +42,7 @@ internal object ManagerRussian {
         "已启用" to "Включено",
         "请作者喝杯咖啡" to "Угостить автора кофе",
         "赞助作者" to "Поддержать автора",
+        "支持 LibreLiquidTab 维护者或 LiquidTab 原作者" to "Поддержать разработчика LibreLiquidTab или автора LiquidTab",
         "赞助本项目" to "Поддержать проект",
         "如果 LiquidTab 对你有帮助，欢迎赞助本项目" to "Если LiquidTab вам полезен, поддержите проект",
         "作者" to "Автор",

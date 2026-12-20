@@ -318,8 +318,8 @@ internal fun LiquidHomeGroup(
     Card(Modifier.fillMaxWidth(), allowTilt = false) {
         ManagerLanguageMenu(settings, actions) { }
         ArrowPreference(
-            title = "赞助上游作者",
-            summary = "如果 LiquidTab 对你有帮助，欢迎赞助上游作者",
+            title = "赞助本项目",
+            summary = "支持 LibreLiquidTab 维护者或 LiquidTab 原作者",
             startAction = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
             onClick = { onOpenSubpage(ManagerHomeSubpage.DONATION) },
         )
@@ -399,8 +399,8 @@ private fun MiuixHome(
         item {
             Card(Modifier.fillMaxWidth()) {
                 ArrowPreference(
-                    title = "赞助上游作者",
-                    summary = "如果 LiquidTab 对你有帮助，欢迎赞助上游作者",
+                    title = "赞助本项目",
+                    summary = "支持 LibreLiquidTab 维护者或 LiquidTab 原作者",
                     startAction = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
                     onClick = { onOpenSubpage(ManagerHomeSubpage.DONATION) },
                 )
@@ -455,21 +455,7 @@ private fun MiuixHomeSubpage(page: ManagerHomeSubpage, padding: PaddingValues, s
     MiuixList(padding) {
         when (page) {
             ManagerHomeSubpage.AUTHOR -> { item { AuthorInfoContent(miuix = true) } }
-            ManagerHomeSubpage.DONATION -> {
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            DonationQrImage()
-                            Spacer(Modifier.height(10.dp))
-                            Text("感谢你的支持", style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                        }
-                    }
-                }
-
-            }
+            ManagerHomeSubpage.DONATION -> donationCards(miuix = true)
             ManagerHomeSubpage.ACKNOWLEDGEMENTS -> {
                 item { TopBarLayoutContributorCard(miuix = true) }
                 item { BilibiliSearchContributorCard(miuix = true) }
