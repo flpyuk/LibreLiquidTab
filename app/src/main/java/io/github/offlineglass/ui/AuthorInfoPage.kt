@@ -32,12 +32,12 @@ internal fun AuthorInfoContent(miuix: Boolean = false) {
 @Composable
 private fun ProjectInfoCard(miuix: Boolean) {
     val uriHandler = LocalUriHandler.current
-    InfoLinkCard(miuix, "LiquidTab · GitHub",
+    InfoLinkCard(miuix, "LibreLiquidTab · GitHub",
         "项目源码、版本更新与问题反馈，点击访问 GitHub 项目主页。",
         { uriHandler.openUri(PROJECT_GITHUB_URL) })
 }
 
-internal const val PROJECT_GITHUB_URL = "https://github.com/big-dictator/LiquidTab"
+internal const val PROJECT_GITHUB_URL = "https://github.com/flpyuk/LibreLiquidTab"
 
 /** Use the same preference layout and trailing arrow as the other home cards. */
 @Composable

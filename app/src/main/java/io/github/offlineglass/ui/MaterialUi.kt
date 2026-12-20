@@ -330,7 +330,7 @@ private fun MaterialHome(
                     )
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "LiquidTab ${io.github.offlineglass.BuildConfig.VERSION_NAME.substringBefore('-').substringBefore('+')}",
+                            "LibreLiquidTab ${io.github.offlineglass.BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.headlineSmallEmphasized,
                         )
                     }
@@ -367,7 +367,7 @@ private fun MaterialHome(
             ) {
                 ListItem(
                     headlineContent = { Text("赞助本项目") },
-                    supportingContent = { Text("如果 LiquidTab 对你有帮助，欢迎赞助本项目") },
+                    supportingContent = { Text("如果 LiquidTab 对你有帮助，欢迎赞助上游作者") },
                     leadingContent = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
                     trailingContent = { Icon(Icons.Filled.ChevronRight, null) },
                 )

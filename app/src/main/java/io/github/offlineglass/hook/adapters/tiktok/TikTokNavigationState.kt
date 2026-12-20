@@ -261,11 +261,17 @@ internal class TikTokNavigationState(private val host: io.github.offlineglass.ho
             val key = IconKey(drawable, i == selectedIndex, color, icon?.colorFilter, drawable?.state?.toList().orEmpty())
             if (key != iconKeys[i] || icons[i] == null) {
                 icons[i] = copyArtwork(drawable, icon?.colorFilter)
-                // Publish has a dedicated coloured asset shared with the Douyin solution.
-                if (i == 2 && icons[i] == null) icons[i] = runCatching {
-                    host.context.createPackageContext("io.github.offlineglass", android.content.Context.CONTEXT_IGNORE_SECURITY)
-                        .assets.open("tiktok/publish.png").use(BitmapFactory::decodeStream)
-                }.getOrNull()
+                if (i == 2 && icons[i] == null) {
+                    icons[i] = Bitmap.createBitmap(96, 72, Bitmap.Config.ARGB_8888).also {
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+                        val canvas = Canvas(it)
+                        canvas.drawRoundRect(4f, 6f, 92f, 66f, 18f, 18f, paint)
+                        paint.color = Color.BLACK
+                        paint.strokeWidth = 6f
+                        canvas.drawLine(31f, 36f, 65f, 36f, paint)
+                        canvas.drawLine(48f, 19f, 48f, 53f, paint)
+                    }
+                }
                 if (i == 2) updatePublishCenter(icons[i])
                 iconKeys[i] = key
             }

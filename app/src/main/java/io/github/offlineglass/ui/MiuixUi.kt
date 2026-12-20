@@ -319,7 +319,7 @@ internal fun LiquidHomeGroup(
         ManagerLanguageMenu(settings, actions) { }
         ArrowPreference(
             title = "赞助本项目",
-            summary = "如果 LiquidTab 对你有帮助，欢迎赞助本项目",
+            summary = "如果 LiquidTab 对你有帮助，欢迎赞助上游作者",
             startAction = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
             onClick = { onOpenSubpage(ManagerHomeSubpage.DONATION) },
         )
@@ -375,7 +375,7 @@ private fun MiuixHome(
                     )
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "LiquidTab ${io.github.offlineglass.BuildConfig.VERSION_NAME.substringBefore('-').substringBefore('+')}",
+                            "LibreLiquidTab ${io.github.offlineglass.BuildConfig.VERSION_NAME}",
                             fontSize = 22.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -400,7 +400,7 @@ private fun MiuixHome(
             Card(Modifier.fillMaxWidth()) {
                 ArrowPreference(
                     title = "赞助本项目",
-                    summary = "如果 LiquidTab 对你有帮助，欢迎赞助本项目",
+                    summary = "如果 LiquidTab 对你有帮助，欢迎赞助上游作者",
                     startAction = { ManagerHomeLeadingIcon(Icons.Filled.Coffee, tone = HomeIconTone.ORANGE) },
                     onClick = { onOpenSubpage(ManagerHomeSubpage.DONATION) },
                 )

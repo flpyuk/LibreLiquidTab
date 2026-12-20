@@ -5,7 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import androidx.core.graphics.PathParser
 import android.graphics.BlendMode
 import android.graphics.BlendModeColorFilter
 import android.graphics.Canvas
@@ -17,7 +17,6 @@ import android.graphics.Typeface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import io.github.offlineglass.hook.compat.XposedBridge
 import io.github.offlineglass.hook.adapters.AdapterNavigationFrame
 import io.github.offlineglass.hook.adapters.AppNavigationState
 import io.github.offlineglass.hook.adapters.localizeNavigationLabel
@@ -53,10 +52,9 @@ internal class WeiboNavigationState(private val context: Context) : AppNavigatio
     }
     private val badgeTexts = arrayOfNulls<String>(5)
     private val iconContentBounds = java.util.IdentityHashMap<Bitmap, Rect>()
-    private val normalLight by lazy(LazyThreadSafetyMode.NONE) { NORMAL_LIGHT.map(::loadBitmap) }
-    private val selectedLight by lazy(LazyThreadSafetyMode.NONE) { SELECTED_LIGHT.map(::loadBitmap) }
-    private val normalDark by lazy(LazyThreadSafetyMode.NONE) { NORMAL_DARK.map(::loadBitmap) }
-    private val selectedDark by lazy(LazyThreadSafetyMode.NONE) { SELECTED_DARK.map(::loadBitmap) }
+    private val normalIcons by lazy(LazyThreadSafetyMode.NONE) { icons(DARK_LABEL_COLOR) }
+    private val selectedIcons by lazy(LazyThreadSafetyMode.NONE) { icons(ACCENT_COLOR) }
+
 
     override fun onHostPreDraw(
         host: View, source: ViewGroup?, selected: () -> Int, enabled: Boolean,
@@ -189,8 +187,7 @@ internal class WeiboNavigationState(private val context: Context) : AppNavigatio
         if (frame.slotCount != LABELS.size || frame.width <= 0 || frame.height <= 0) return
         val horizontalPadding = 4f * frame.density
         val iconSize = ICON_SIZE_DP * frame.density
-        val icons = if (frame.darkGlass) normalDark else normalLight
-        val selectedIcons = if (frame.darkGlass) selectedDark else selectedLight
+        val icons = normalIcons
         val normalColor = if (frame.darkGlass) Color.WHITE else DARK_LABEL_COLOR
         val itemScale = frame.iconScale * frame.extraScale
         labelPaint.textSize = 11f * frame.scaledDensity
@@ -198,7 +195,6 @@ internal class WeiboNavigationState(private val context: Context) : AppNavigatio
         var contentTop = Float.POSITIVE_INFINITY
         var contentBottom = Float.NEGATIVE_INFINITY
         for (bitmap in icons + selectedIcons) {
-            if (bitmap == null) continue
             val bounds = contentBounds(bitmap)
             val top = ICON_CENTER_Y_DP * frame.density + (bounds.top.toFloat() / bitmap.height - .5f) * iconSize
             val bottom = ICON_CENTER_Y_DP * frame.density + (bounds.bottom.toFloat() / bitmap.height - .5f) * iconSize
@@ -254,30 +250,37 @@ internal class WeiboNavigationState(private val context: Context) : AppNavigatio
         if (bottom > top) Rect(0, top, bitmap.width, bottom) else Rect(0, 0, bitmap.width, bitmap.height)
     }
 
-    private fun loadBitmap(fileName: String): Bitmap? {
-        val path = "weibo/$fileName"
-        runCatching {
-            context.createPackageContext(MODULE_PACKAGE, Context.CONTEXT_IGNORE_SECURITY).assets
-                .open(path).use(BitmapFactory::decodeStream)
-        }.getOrNull()?.let { return it }
-        return runCatching { javaClass.classLoader?.getResourceAsStream(path)?.use(BitmapFactory::decodeStream) }
-            .getOrNull() ?: WeiboEmbeddedIcons.decode(fileName).also { bitmap ->
-                if (bitmap == null) XposedBridge.log("[LiquidTab][WeiboIcons] Unable to decode $fileName")
+    // LibreLiquidTab, 2026-12-20. Draw original 24-unit paths once per palette.
+    private fun icons(color: Int): List<Bitmap> {
+        val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.STROKE
+            strokeWidth = 1.8f
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
+        }
+        return PATHS.map { data ->
+            Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).also {
+                val canvas = Canvas(it)
+                canvas.scale(4f, 4f)
+                canvas.drawPath(requireNotNull(PathParser.createPathFromPathData(data)), pen)
             }
+        }
     }
 
     private companion object {
-        const val MODULE_PACKAGE = "io.github.offlineglass"
         const val TAB_CHANGED_ACTION = "com.sina.weibo.action.MAIN_TAB_CHANGED"
         const val ACCENT_COLOR = 0xFFFF8200.toInt(); const val DARK_LABEL_COLOR = 0xFF282828.toInt()
         const val BADGE_COLOR = 0xFFF04438.toInt(); const val ICON_SIZE_DP = 32.4f
         const val ICON_CENTER_Y_DP = 21.5f; const val LABEL_BASELINE_DP = 45.5f
         val LABELS = arrayOf("首页", "视频", "发现", "消息", "我")
         val BADGE_PATTERN = Regex("^(?:\\d{1,3}\\+?|爆|99\\+)$")
-        // Preserve the APK asset names and tab order from the pre-migration baseline.
-        val NORMAL_LIGHT = arrayOf("tabbar_home_v2.png", "tabbar_video_v2.webp", "tabbar_discover_v2.png", "tabbar_message_center_v2.png", "tabbar_profile_v2.png")
-        val SELECTED_LIGHT = arrayOf("tabbar_home_highlighted_v2.png", "tabbar_video_highlighted_v2.webp", "tabbar_discover_highlighted_v2.png", "tabbar_message_center_highlighted_v2.png", "tabbar_profile_highlighted_v2.png")
-        val NORMAL_DARK = arrayOf("tabbar_icon_home_normal_dark_v2.png", "tabbar_icon_video_normal_dark_v2.webp", "tabbar_icon_discover_normal_dark_v2.png", "tabbar_icon_message_normal_dark_v2.png", "tabbar_icon_profile_normal_dark_v2.webp")
-        val SELECTED_DARK = arrayOf("tabbar_icon_home_highlighted_dark_v2.png", "tabbar_icon_video_highlighted_dark_v2.webp", "tabbar_icon_discover_highlighted_dark_v2.png", "tabbar_icon_message_highlighted_dark_v2.png", "tabbar_icon_profile_highlighted_dark_v2.webp")
+        val PATHS = listOf(
+            "M4 10 L12 4 L20 10 V20 H15 V14 H9 V20 H4 Z",
+            "M4 5 H20 V19 H4 Z M10 9 L15 12 L10 15 Z",
+            "M12 4 A8 8 0 1 1 12 20 A8 8 0 1 1 12 4 M16 8 L13 13 L8 16 L11 11 Z",
+            "M4 5 H20 V17 H11 L6 20 V17 H4 Z M8 10 H16 M8 13 H13",
+            "M12 4 A4 4 0 1 1 12 12 A4 4 0 1 1 12 4 M5 20 C5 12 19 12 19 20 Z"
+        )
     }
 }

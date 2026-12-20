@@ -1,0 +1,23 @@
+name: Track releases and issues
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [upstream.json, tools/watch.py, .github/workflows/watch.yml]
+permissions:
+  contents: read
+  issues: write
+concurrency: maintenance-board
+jobs:
+  watch:
+    if: github.repository == 'flpyuk/LibreLiquidTab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/watch.py
+        env:
+          GH_TOKEN: ${{ github.token }}

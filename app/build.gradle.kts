@@ -44,7 +44,7 @@ android {
         minSdk = 35
         targetSdk = 37
         versionCode = 230
-        versionName = "3.0.2"
+        versionName = "3.0.2-libre.1"
         buildConfigField("Boolean", "BETA_BUILD", "false")
         buildConfigField("boolean", "INCLUDE_SYSTEM_UI", "true")
         buildConfigField("boolean", "DEBUG_FUSION_TWO_ROWS", "false")
@@ -100,7 +100,7 @@ android {
 val homeNativeSource = file("src/main/java/io/github/offlineglass/hook/adapters/mi_home/native")
 val buildHomeLspNative by tasks.registering(Exec::class) {
     workingDir(rootProject.projectDir)
-    commandLine("py", File(homeNativeSource, "inprocess/build.py").absolutePath)
+    commandLine("python3", File(homeNativeSource, "inprocess/build.py").absolutePath)
     inputs.dir(homeNativeSource)
     outputs.dir(file("src/main/assets/mi_home_inprocess"))
     outputs.dir(file("src/main/jniLibs/arm64-v8a"))
@@ -373,7 +373,7 @@ abstract class CompactGlasmioAssets : DefaultTask() {
             exclude("$icons/**")
         }
         runner.exec {
-            commandLine("py", "-3", "-X", "utf8", packer.get().asFile,
+            commandLine("python3", "-X", "utf8", packer.get().asFile,
                 sourceAssets.dir(icons).get().asFile, packedAssets.dir(icons).get().asFile,
                 sources.get().asFile)
         }
@@ -403,7 +403,7 @@ androidComponents.onVariants { variant ->
         val verify = tasks.register<Exec>("verify${suffix}AssistantWidgetApk") {
             inputs.dir(apk)
             inputs.file(verifier)
-            commandLine("py", "-3", verifier.absolutePath, apk.get().asFile.absolutePath)
+            commandLine("python3", verifier.absolutePath, apk.get().asFile.absolutePath)
         }
         tasks.matching { it.name == "assemble$suffix" }.configureEach { dependsOn(verify) }
     }

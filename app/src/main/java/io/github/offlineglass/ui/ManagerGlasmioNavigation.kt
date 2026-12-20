@@ -2,7 +2,12 @@ package io.github.offlineglass.ui
 
 import io.github.offlineglass.config.GlasmioFace
 import androidx.compose.foundation.layout.*
-import io.github.neoruaa.glasmio.icons.SfIcon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,14 +44,14 @@ internal fun ManagerPage.glassSymbol(selected: Boolean) = when (this) {
     ManagerPage.SETTINGS -> SfSymbol.Gearshape
 }
 
-// Only the four symbols referenced by the sample tab row, including the filled home variant.
 @Composable
 internal fun ManagerTabIcon(page: ManagerPage, selected: Boolean, size: Dp, tint: Color) {
-    val assets = androidx.compose.ui.platform.LocalContext.current.assets
-    val typeface = remember(assets) { android.graphics.Typeface.createFromAsset(assets, "manager_tabs.ttf") }
-    io.github.neoruaa.glasmio.icons.GlasmioIconProvider(symbolTypeface = typeface) {
-        SfIcon(page.glassSymbol(selected), managerText(page.title), Modifier.requiredSize(size), size = size, tint = tint)
+    val image = when (page) {
+        ManagerPage.HOME -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
+        ManagerPage.APPS -> Icons.Filled.Apps
+        ManagerPage.SETTINGS -> Icons.Filled.Settings
     }
+    Icon(image, managerText(page.title), Modifier.requiredSize(size), tint = tint)
 }
 
 private val LocalTabColors = staticCompositionLocalOf { Color.Black to Color.Gray }

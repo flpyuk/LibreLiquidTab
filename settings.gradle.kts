@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LiquidTab"
+rootProject.name = "LibreLiquidTab"
 include(":app")
