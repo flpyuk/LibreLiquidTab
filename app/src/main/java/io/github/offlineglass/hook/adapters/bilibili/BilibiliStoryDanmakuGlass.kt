@@ -163,6 +163,9 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
         private val rect = RectF()
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val node = RenderNode("Bilibili-story-danmaku-glass")
+        private val scene = RenderNode("Bilibili-story-danmaku-video")
+        private val glasmio = io.github.offlineglass.hook.glasmio.GlasmioControls()
+        private var frameRevision = 0L
         private val shade = RenderNode("Bilibili-story-danmaku-shadow")
         private val lens = PostureGlass.shader(GlassHostLayout.ROUNDED_RECT_REFRACTION_SHADER)
         private var released = false
@@ -190,6 +193,7 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
         fun sample() {
             if (released) return
             texture?.takeIf { it.isAvailable }?.let {
+                frameRevision++
                 sampledTexture = it
                 owner.getLocationInWindow(position)
                 sampledX = position[0]; sampledY = position[1]
@@ -236,9 +240,13 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
             }
             val liveTexture = texture?.takeIf { it.isAvailable && !config.solidBarEnabled }
             val liveLayer = videoLayer?.takeIf { liveTexture != null }
+            val useGlasmio = config.glassmioEnabled && config.liquidGlassEnabled && !config.solidBarEnabled
+            if (!useGlasmio) glasmio.release()
             if (liveLayer != null) {
-                node.setPosition(0, 0, w, h)
-                val recording = node.beginRecording()
+                // Glasmio needs unfiltered pixels. Keep the legacy shader on its own node.
+                val input = if (useGlasmio) scene else node
+                input.setPosition(0, 0, w, h)
+                val recording = input.beginRecording()
                 // A raw TextureView.draw() omits transforms/alpha/clips applied
                 // by its native parent. Record only the verified video branch,
                 // whose dispatchDraw preserves the real letterbox and renderer
@@ -275,7 +283,17 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
                     // ordering, using only video branches (never controls).
                     posterLayers.forEach(::drawSource)
                 }
-                node.endRecording()
+                input.endRecording()
+            }
+            if (useGlasmio && glasmio.draw(owner, canvas, config, true,
+                    scene.takeIf { liveLayer != null }, -pad.toFloat(), -pad.toFloat(),
+                    width, height, signature = frameRevision)) return
+            if (liveLayer != null) {
+                if (useGlasmio) {
+                    node.setPosition(0, 0, w, h)
+                    node.beginRecording().drawRenderNode(scene)
+                    node.endRecording()
+                }
                 val saved = canvas.save(); canvas.clipPath(path); canvas.translate(-pad.toFloat(), -pad.toFloat())
                 canvas.drawRenderNode(node); canvas.restoreToCount(saved)
             }
@@ -298,6 +316,8 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
             released = true
             PostureGlass.track(owner, false)
             if (owner.background === this) owner.background = original
+            glasmio.release()
+            scene.discardDisplayList()
             node.discardDisplayList(); shade.discardDisplayList()
         }
         override fun setAlpha(alpha: Int) = Unit
