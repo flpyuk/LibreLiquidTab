@@ -50,21 +50,36 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
             lastPlayerState == 4
         }.getOrDefault(false)
     }
-    private fun visibleMaterial(): Material? = skins.values.filter {
-        it.owner.isShown && it.owner.getGlobalVisibleRect(visible) && visible.width() > 0 && visible.height() >= it.owner.height / 2
-    }.maxByOrNull { it.owner.getGlobalVisibleRect(visible); visible.width().toLong() * visible.height() }
+    private fun visibleMaterial(): Material? {
+        var largest: Material? = null
+        var maxArea = 0L
+        for (skin in skins.values) {
+            val view = skin.owner
+            if (!view.isShown || !view.getGlobalVisibleRect(visible) || visible.height() < view.height / 2) continue
+            val area = visible.width().toLong() * visible.height()
+            if (area > maxArea) {
+                largest = skin
+                maxArea = area
+            }
+        }
+        return largest
+    }
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             framePosted = false
             if (!active || !root.isAttachedToWindow || !config.enabled || config.solidBarEnabled) return
-            val material = visibleMaterial() ?: return
             if (texture != null) {
+                var sampled = false
                 // Both outgoing and incoming controls can be visible during a
                 // swipe. Each needs the current composite, not a retained frame.
                 skins.values.forEach {
-                    if (it.owner.isShown && it.owner.getGlobalVisibleRect(visible)) it.sample()
+                    if (it.owner.isShown && it.owner.getGlobalVisibleRect(visible)) {
+                        it.sample()
+                        sampled = true
+                    }
                 }
-            } else material.sample()
+                if (!sampled) return
+            } else return
             if (playing()) scheduleFrame()
         }
     }
@@ -145,8 +160,9 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
             shadowGeometry = nextShadowGeometry
             shadow.invalidateSelf()
         }
-        val material = visibleMaterial()
-        if (!config.solidBarEnabled && material != null && (playing() || material.needsSample())) scheduleFrame()
+        if (framePosted || config.solidBarEnabled || texture == null) return
+        val material = visibleMaterial() ?: return
+        if (playing() || material.needsSample()) scheduleFrame()
     }
     fun restore() {
         active = false

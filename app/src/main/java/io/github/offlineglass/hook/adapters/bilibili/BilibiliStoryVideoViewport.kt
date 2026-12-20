@@ -295,9 +295,11 @@ internal object BilibiliStoryVideoViewport {
             val windowHeight = root.height.takeIf { it > 0 } ?: activity.windowManager.currentWindowMetrics.bounds.height()
             // A recycled item's window Y changes during the swipe. Its poster
             // must use the shared player's viewport, not remaining screen space.
-            val pageOrigin = IntArray(2)
-            root.findViewById<View>(pageId)?.getLocationInWindow(pageOrigin)
-            val target = windowHeight - if (poster) pageOrigin[1] else origin[1]
+            if (poster) {
+                origin[1] = 0
+                root.findViewById<View>(pageId)?.getLocationInWindow(origin)
+            }
+            val target = windowHeight - origin[1]
             if (target <= 0) return null
             players[player] = true
             geometryApplied = true
@@ -357,13 +359,16 @@ internal object BilibiliStoryVideoViewport {
                 }
                 if (view is ViewGroup) for (index in 0 until view.childCount) removeScrims(view.getChildAt(index))
             }
+            val player = root.findViewById<View>(videoId)
             if (scanScrims) {
                 scanScrims = false
-                root.findViewById<View>(pageId)?.let(::removeScrims)
-                root.findViewById<View>(pageId)?.let { danmakuGlass.scan(it, root.findViewById(videoId)) }
+                root.findViewById<View>(pageId)?.let {
+                    removeScrims(it)
+                    danmakuGlass.scan(it, player)
+                }
             }
             scrims.keys.forEach { if (it.alpha != 0f) it.alpha = 0f }
-            root.findViewById<View>(videoId)?.let(::prepare)
+            player?.let(::prepare)
             danmakuGlass.update()
             return true
         }
