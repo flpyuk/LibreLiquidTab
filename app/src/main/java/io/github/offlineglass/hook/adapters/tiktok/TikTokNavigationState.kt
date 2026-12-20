@@ -263,7 +263,7 @@ internal class TikTokNavigationState(private val host: io.github.offlineglass.ho
                 icons[i] = copyArtwork(drawable, icon?.colorFilter)
                 if (i == 2 && icons[i] == null) {
                     icons[i] = Bitmap.createBitmap(96, 72, Bitmap.Config.ARGB_8888).also {
-                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.WHITE }
                         val canvas = Canvas(it)
                         canvas.drawRoundRect(4f, 6f, 92f, 66f, 18f, 18f, paint)
                         paint.color = Color.BLACK
