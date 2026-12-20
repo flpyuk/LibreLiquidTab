@@ -19,11 +19,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android and Flutter build tools
         run: |
-          sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0' 'ndk;28.1.13356709'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;37.0.0' 'ndk;28.1.13356709'
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.1.13356709" >> "$GITHUB_ENV"
           bash tools/shader-tools.sh "$RUNNER_TEMP/impeller"
           echo "FLUTTER_SHADER_TOOLS=$RUNNER_TEMP/impeller" >> "$GITHUB_ENV"
