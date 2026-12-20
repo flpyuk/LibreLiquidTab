@@ -247,7 +247,12 @@ private val douyinAdvertisementCache = java.util.WeakHashMap<View, Pair<Long, Bo
 
         val now = SystemClock.uptimeMillis()
 
-        if (now - douyinLastLayoutAdjustAt < DOUYIN_LAYOUT_ADJUST_INTERVAL_MS) return
+        // The message list has its own per-frame viewport update. Once it fills
+        // the screen, avoid repeatedly scanning offscreen feed/video controls.
+        val elapsed = now - douyinLastLayoutAdjustAt
+        if (elapsed < DOUYIN_LAYOUT_ADJUST_INTERVAL_MS) return
+        if (elapsed < 500L && (host as? GlassHostLayout)?.adapterSelectedIndex == 3 &&
+            messageViewport.reachesBottom(root) == true) return
 
         douyinLastLayoutAdjustAt = now
         videoContainerProbe.clear()
