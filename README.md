@@ -15,6 +15,8 @@ LibreLiquidTab 是 flpyuk 维护的 LiquidTab 社区分支。它通过 LSPosed �
 
 ## 核对上游源码
 
+上游曾在同一标签下替换源码附件。核对旧版本时，请确认压缩包摘要与该版本的 `upstream.json` 一致。当前 main 已同步小米桌面搜索框渲染修复。
+
 从[上游发布页](https://github.com/big-dictator/LiquidTab/releases/tag/v3.0.2)下载手动上传的 `LiquidTab-v3.0.2-source.zip`，在对应的 LibreLiquidTab 标签下运行以下命令。
 
 ```bash

@@ -43,8 +43,8 @@ android {
         applicationId = "io.github.flpyuk.libreliquidtab"
         minSdk = 35
         targetSdk = 37
-        versionCode = 235
-        versionName = "3.0.2-libre.3"
+        versionCode = 236
+        versionName = "3.0.2-libre.4-dev"
         buildConfigField("Boolean", "BETA_BUILD", "false")
         buildConfigField("boolean", "INCLUDE_SYSTEM_UI", "true")
         buildConfigField("boolean", "DEBUG_FUSION_TWO_ROWS", "false")
