@@ -13,6 +13,7 @@ import io.github.offlineglass.hook.compat.callbacks.XC_LoadPackage
 
 /** Amap home navigation and search. Secondary pages stay native. */
 internal object AmapAdapter : TargetAdapter {
+    const val TAB_BAR = "com.autonavi.bundle.uitemplate.tab.LiteTabBar"
     override val key = "amap"
     override val ownsNavigationFinding = true
     override val ownsNavigationDrawing = true
@@ -38,7 +39,7 @@ internal object AmapAdapter : TargetAdapter {
 
     override fun findNavigation(root: View, spec: TargetSpec): NavigationCandidate? {
         val navigation = AdapterNavigationSearch.findFirst(root) { view ->
-            view.javaClass.name == "com.autonavi.bundle.uitemplate.tab.LiteTabBar" &&
+            view.javaClass.name == TAB_BAR &&
                 view.isAttachedToWindow && view.visibility == View.VISIBLE &&
                 view.width > 0 && view.height > 0
         } ?: return null
@@ -61,7 +62,7 @@ internal object AmapAdapter : TargetAdapter {
         }.singleOrNull().orEmpty()
     }
     override fun hookSignals() = listOf(
-        TargetHookSignal("com.autonavi.bundle.uitemplate.tab.LiteTabBar", listOf("onAttachedToWindow", "updateThemeMode")),
+        TargetHookSignal(TAB_BAR, listOf("onAttachedToWindow", "updateThemeMode")),
         TargetHookSignal("com.autonavi.bundle.amaphome.page.BootHomeTabPage", listOf("showTab")),
     )
 

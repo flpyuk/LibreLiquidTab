@@ -6,14 +6,23 @@ import android.graphics.BlendMode
 import android.graphics.BlendModeColorFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import io.github.offlineglass.hook.GlassHostLayout
+import io.github.offlineglass.hook.glassHostBottomMarginPx
+import io.github.offlineglass.hook.glassHostHeightPx
+import io.github.offlineglass.hook.symmetricGlassHostWidthPx
 import io.github.offlineglass.hook.compat.XposedBridge
 import io.github.offlineglass.hook.adapters.AdapterNavigationFrame
 import io.github.offlineglass.hook.adapters.AppNavigationState
@@ -238,9 +247,74 @@ internal class AmapNavigationState(private val context: Context) : AppNavigation
     override fun confirmCommittedSelection(source: ViewGroup?, slotCount: Int): Int? =
         if (slotCount == bound.size) nativeSelection() else null
 
+    private val location = IntArray(2)
+    private val pane = Rect()
+    override val bottomEdgePane: Rect? get() = pane.takeUnless { it.isEmpty }
+    private var parentWidth = 0
+    private var lastDensity = 0f
+    private val capsule = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, view.height * .5f)
+        }
+    }
+
+    private fun followTabBar(host: GlassHostLayout, source: ViewGroup) {
+        val parent = host.parent as? FrameLayout ?: return
+        val params = host.layoutParams as? FrameLayout.LayoutParams ?: return
+        // The installer can bind the pill child as the projection source.
+        val tabs = when {
+            source.javaClass.name == AmapAdapter.TAB_BAR -> source
+            else -> (source.parent as? ViewGroup)?.takeIf { it.javaClass.name == AmapAdapter.TAB_BAR }
+        } ?: return
+        if (!tabs.isShown || tabs.width <= 0 || parent.width <= 0 || tabs.rootView !== host.rootView) return
+        if (host.outlineProvider !== capsule) {
+            host.outlineProvider = capsule
+            host.clipToOutline = true
+            host.clipChildren = true
+        }
+        val density = parent.resources.displayMetrics.density
+        val resized = parent.width != parentWidth || density != lastDensity
+        if (!resized && pane.isEmpty && parent.width - tabs.width < 96f * density) return
+        parent.getLocationInWindow(location)
+        val parentX = location[0]
+        tabs.getLocationInWindow(location)
+        val x = amapCardLeft(parent.width, parentX, location[0], tabs.width, density)
+        parentWidth = parent.width
+        lastDensity = density
+        if (x == null && pane.isEmpty && !resized) return
+        val slots = host.adapterSlotCount
+        val left = if (x != null) x - parent.paddingLeft else 0
+        val gravity = Gravity.BOTTOM or if (x != null) Gravity.LEFT else Gravity.CENTER_HORIZONTAL
+        val width = if (x != null) {
+            if (!resized && pane.left == x && pane.width() == tabs.width &&
+                params.width == tabs.width && params.leftMargin == left && params.gravity == gravity) return
+            pane.set(x, 0, x + tabs.width, parent.height)
+            tabs.width
+        } else {
+            // Folding can change both density and window width. Recompute the
+            // normal floating width instead of restoring a stale pixel size.
+            pane.setEmpty()
+            host.fitBottomBarWidth(parent,
+                symmetricGlassHostWidthPx(parent, density, host.config, slots), slots)
+        }
+        val height = glassHostHeightPx(density, host.config, context.packageName, slots)
+        val bottom = glassHostBottomMarginPx(parent, host.config) + host.bottomBarMarginIncrease(parent)
+        if (params.width == width && params.leftMargin == left && params.gravity == gravity &&
+            params.height == height && params.bottomMargin == bottom) return
+        params.width = width
+        params.leftMargin = left
+        params.gravity = gravity
+        params.height = height
+        params.bottomMargin = bottom
+        host.layoutParams = params
+    }
+
     override fun onHostFrame(host: View) {
-        val bar = host as? io.github.offlineglass.hook.GlassHostLayout ?: return
-        bar.adapterNavigationSource?.let { sync(it, bar) }
+        val bar = host as? GlassHostLayout ?: return
+        bar.adapterNavigationSource?.let {
+            sync(it, bar)
+            followTabBar(bar, it)
+        }
     }
 
     override fun prepare(source: ViewGroup?, schedule: (Long, () -> Unit) -> Unit) {

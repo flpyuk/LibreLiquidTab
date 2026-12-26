@@ -542,6 +542,8 @@ internal interface AppNavigationState {
     fun feedCircleArtworkReady(): Boolean = true
     /** Animated panel width; default retains the common layout. */
     fun hostPanelWidth(defaultWidth: Int): Int = defaultWidth
+    /** Optional content-local pane whose horizontal span also limits bottom edge blur. */
+    val bottomEdgePane: android.graphics.Rect? get() = null
     /** Opt-in measured geometry; keeps optics and input in the panel's real coordinates. */
     fun hostPanelHeight(defaultHeight: Int): Int = defaultHeight
     /** Observe follow-up events owned by the shared slider without taking over dispatch. */

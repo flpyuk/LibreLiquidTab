@@ -52,13 +52,19 @@ internal class BottomEdgeBlur(private val host: GlassHostLayout) :
             child is AdapterOwnedOverlay || child is GlassHostLayout ||
                 child === host.opticalSurfaceViewForAdapter
         }, { index -> container.getChildAt(index) is BottomEdgeBlur })
+        val state = host.appNavigationState
+        val pane = state?.bottomEdgePane
+        val edgeWidth = pane?.width() ?: ViewGroup.LayoutParams.MATCH_PARENT
+        val gravity = if (pane == null) Gravity.BOTTOM else Gravity.BOTTOM or Gravity.LEFT
+        val left = (pane?.left ?: 0) - container.paddingLeft
+        val right = -container.paddingRight
         if (current != boundary) {
             if (current >= 0) container.removeView(this)
             if (parent != null) return true
-            val params = FrameLayout.LayoutParams(-1, h, Gravity.BOTTOM).apply {
+            val params = FrameLayout.LayoutParams(edgeWidth, h, gravity).apply {
                 bottomMargin = -container.paddingBottom
-                leftMargin = -container.paddingLeft
-                rightMargin = -container.paddingRight
+                leftMargin = left
+                rightMargin = right
             }
             blur.clear()
             container.addView(this, boundary, params)
@@ -68,19 +74,27 @@ internal class BottomEdgeBlur(private val host: GlassHostLayout) :
         }
         if (parent !== container) return true
         val lp = layoutParams as FrameLayout.LayoutParams
-        if (lp.height != h || lp.bottomMargin != -container.paddingBottom ||
-            lp.leftMargin != -container.paddingLeft || lp.rightMargin != -container.paddingRight) {
+        val moved = lp.width != edgeWidth || lp.gravity != gravity || (pane != null && lp.leftMargin != left)
+        if (moved || lp.height != h || lp.bottomMargin != -container.paddingBottom ||
+            lp.leftMargin != left || lp.rightMargin != right) {
+            lp.width = edgeWidth
+            lp.gravity = gravity
             lp.height = h
             lp.bottomMargin = -container.paddingBottom
-            lp.leftMargin = -container.paddingLeft
-            lp.rightMargin = -container.paddingRight
+            lp.leftMargin = left
+            lp.rightMargin = right
             layoutParams = lp
+            if (moved) {
+                // Do not paint the old full-width texture across a newly exposed pane.
+                visibility = INVISIBLE
+                blur.clear()
+                return true
+            }
         }
         if (visibility != VISIBLE) visibility = VISIBLE
         if (alpha != host.alpha) alpha = host.alpha
         if (height != h || width <= 0) return true
 
-        val state = host.appNavigationState
         if (state?.suppliesRetainedNavigationBackdrop == true) {
             val page = state.retainedNavigationBackdrop()
             if (blur.syncRetained(this, page?.node, page?.toScreen)) invalidate()
