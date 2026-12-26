@@ -11,7 +11,7 @@ internal val targetSpec: TargetSpec = TargetSpec("netease", "com.netease.cloudmu
                 "com.netease.cloudmusic.music.biz.recentplay.ui.activity.MyRecentPlayActivity",
                 "com.netease.cloudmusic.music.biz.rn.activity.MainProcessRNActivity",
             ),
-            idHints = setOf("mainNavigationTabLayout"),
+            idHints = setOf("mainNavigationTabLayout", "bottomNav"),
             classHints = setOf("com.netease.cloudmusic.theme.ui.NavigationTabLayout", "MainActivity"),
-            textHints = setOf("首页", "搜索", "推荐", "发现", "漫游", "笔记", "我的"), preferredSlots = 2..5,
+            textHints = setOf("首页", "搜索", "小宝", "推荐", "发现", "漫游", "笔记", "我的"), preferredSlots = 2..5,
             hideOptions = listOf(HideOption("隐藏搜索", 1), HideOption("隐藏笔记", 2)), entryLabels = listOf("首页", "搜索", "笔记", "我的"), glassAccentColor = 0xFFC20C0C.toInt(), sceneVisibilityAnimation = true)

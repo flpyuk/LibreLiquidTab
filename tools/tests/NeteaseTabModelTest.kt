@@ -26,5 +26,13 @@ fun main() {
     check(read(titles, codes.dropLast(1) + "main") == null)
     check(read(titles, codes.dropLast(1) + "") == null)
     check(read(titles, codes + "extra") == null)
+    val xiaobao = listOf("首页", "搜索", "小宝", "笔记", "我的")
+    val xiaobaoCodes = listOf("main", "search", "opaque3", "social", "mine")
+    val actual = checkNotNull(read(xiaobao, xiaobaoCodes))
+    check(actual.nativeLabels == xiaobao && actual.hiddenMask(false) == null)
+    check(actual.roles == listOf(0, 1, 2, 3, 4) && actual.slotCount == 5)
+    check(read(xiaobao.reversed(), xiaobaoCodes.reversed())?.nativeLabels == xiaobao.reversed())
+    check(read(listOf("首页", "搜索", "漫游", "笔记", "我的"), xiaobaoCodes) == null)
+    check(read(listOf("推荐", "发现", "小宝", "笔记", "我的"), codes) == null)
     println("PASS NetEase legacy roles and native five-tab order")
 }
