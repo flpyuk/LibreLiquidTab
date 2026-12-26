@@ -3,11 +3,33 @@ package io.github.offlineglass.hook.adapters.xhs
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 
 /** Inspect only the verified native header's direct siblings, never feed cards.
  * Late ViewStub inflation and return/theme updates must not escape cached-null binding.
  */
 internal class XhsHeaderChrome(private val tabs: ViewGroup) {
+    // A/B layouts can inflate a search capsule after the normal ImageView
+    // action is already bound. Reject ambiguous labels and unrelated badges.
+    fun searchPill(): TextView? {
+        val owner = tabs.parent as? ViewGroup ?: return null
+        if (!tabs.isShown || tabs.width <= 0 || tabs.height <= 0) return null
+        val density = tabs.resources.displayMetrics.density
+        var match: TextView? = null
+        for (i in 0 until owner.childCount) {
+            val view = owner.getChildAt(i) as? TextView ?: continue
+            if (view.javaClass.name != "androidx.appcompat.widget.AppCompatTextView" ||
+                view.visibility != View.VISIBLE || view.left >= owner.width) continue
+            if (!XhsSearchPill.aligned(view.left - tabs.right, view.top + view.height / 2 - tabs.top - tabs.height / 2,
+                    view.width, view.height, owner.width, density)) continue
+            if (!XhsSearchPill.searchLabel(view.text) && !XhsSearchPill.searchLabel(view.contentDescription) &&
+                !XhsSearchPill.searchLabel(view.hint)) continue
+            if (match != null) return null
+            match = view
+        }
+        return match
+    }
+
     private var reported = 0
     fun suppress(hide: (View, Boolean) -> Unit) {
         val owner = tabs.parent as? ViewGroup ?: return

@@ -196,7 +196,8 @@ internal object XhsTopBar {
         var nativeCells = emptyList<View>()
         var nativeOrder = emptyList<View>()
         var menuSource: View? = null
-        var searchSource: View? = null
+        private var searchSource: View? = null
+        private var hiddenSearchPill: TextView? = null
         var channelSource: View? = null
         var channelRow: View? = null
         private val channelSelection = XhsTopChannel()
@@ -210,7 +211,7 @@ internal object XhsTopBar {
         private var scanDirty = true
         val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { scanDirty = true }
         val left = Action(activity, 0) { openSidebar() }
-        val right = Action(activity, 1) { click(searchSource) }
+        val right = Action(activity, 1) { click(searchTarget(headerChrome.searchPill())) }
         val channel = ChannelAction(activity).apply {
             contentDescription = "展开频道选择"; setOnClickListener { toggleChannel() }
         }
@@ -296,6 +297,25 @@ internal object XhsTopBar {
             view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             if (excluded.add(view)) backdrop.changed(view)
         }
+        private fun searchTarget(pill: TextView?): View? =
+            pill?.takeIf { it.isEnabled && it.hasOnClickListeners() }
+                ?: searchSource?.takeIf { it.isAttachedToWindow && it.isEnabled && it.hasOnClickListeners() }
+
+        private fun ownSearchPill(pill: TextView?) {
+            val previous = hiddenSearchPill
+            if (previous != null && previous !== pill) {
+                originals.remove(previous)?.let { saved ->
+                    if (previous.alpha == 0f) previous.alpha = saved.alpha
+                    if (previous.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
+                        previous.importantForAccessibility = saved.accessibility
+                }
+                if (excluded.remove(previous)) backdrop.changed(previous)
+            }
+            hiddenSearchPill = pill
+            // Keep visibility and the native listener intact for performClick().
+            if (pill != null) hide(pill)
+        }
+
         fun clear(view: View?) {
             val background = view?.background ?: return
             backgrounds[view] = background
@@ -360,7 +380,6 @@ internal object XhsTopBar {
             bottomHosts = bottom
             viewport.discover(root)
             refreshIndicator.discover(root)
-            ready = nativeCells.size == 3 && searchSource != null
         }
         fun ensureHosts() {
             if (topHosts.isNotEmpty()) return
@@ -384,7 +403,11 @@ internal object XhsTopBar {
         }
         override fun onPreDraw(): Boolean {
             if (stopped) return true
-            if (root.windowVisibility != View.VISIBLE) { recoverForegroundMaterial(); return true }
+            if (root.windowVisibility != View.VISIBLE) {
+                ownSearchPill(null)
+                recoverForegroundMaterial()
+                return true
+            }
             val now = SystemClock.uptimeMillis()
             if (!configPending && now - configAt > 1000L) {
                 configPending = true; configAt = now
@@ -408,7 +431,10 @@ internal object XhsTopBar {
             }
             if (scanned || !marketBackdrop.discovered) marketBackdrop.discover()
             val active = visible && (home == null || home.isSelected)
+            val pill = if (active) headerChrome.searchPill() else null
+            ready = nativeCells.size == 3 && searchTarget(pill) != null
             if (!active || (!ready && topHosts.isEmpty())) {
+                ownSearchPill(null)
                 controls.resetMotion()
                 overlay.visibility = View.GONE; recoverForegroundMaterial(); return true
             }
@@ -450,11 +476,14 @@ internal object XhsTopBar {
             channel.ink = color
             channel.expanded = channelSheet() != null
             val channelWidth = if (discovery) channel.preferredWidth((root.width - dp(260)).coerceAtLeast(dp(66))) else 0
-            val searchAtBottom = config.xhsDetachedSearch && bottomHosts.any { host ->
+            val bottomSearch = if (config.xhsDetachedSearch) bottomHosts.firstOrNull { host ->
                 host.isAttachedToWindow && XhsAdapter.barLayout(host.config, host.width, host.height, d,
                     host.adapterSlotCount)?.actionIndex == XhsSearch.INDEX
-            }
-            controls.showSearch(!searchAtBottom)
+            } else null
+            controls.showSearch(bottomSearch == null)
+            val searchVisible = if (bottomSearch != null) bottomSearch.isShown && bottomSearch.alpha > 0f
+                else ready && overlay.alpha > 0f && right.isShown && right.width > 0
+            ownSearchPill(if (searchVisible) pill else null)
             controls.update(channelWidth, selection, color, activity.hasWindowFocus())
             topHosts[1].updateAdapterSlotCount(3, selection)
             hide(nativeTabs); hide(menuSource); hide(searchSource)
@@ -573,6 +602,7 @@ internal object XhsTopBar {
             root.getLocationInWindow(rootPosition)
         }
         fun restoreNative() {
+            hiddenSearchPill = null
             controls.resetMotion()
             XhsTopNotifications.restore(root)
             channelMotion.restore()
