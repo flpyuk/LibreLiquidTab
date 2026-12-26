@@ -45,6 +45,12 @@ internal object ChatGptBindings {
         val app = activity.applicationContext
         val loader = activity.classLoader
         Thread({
+            // Keep the installed version even when the new build fails discovery.
+            val appVersion = runCatching {
+                @Suppress("DEPRECATION")
+                val info = app.packageManager.getPackageInfo(app.packageName, 0)
+                "${info.versionName} (${info.longVersionCode})"
+            }.getOrDefault("unknown")
             val result = runCatching {
                 val info = app.applicationInfo
                 val apks = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty().sorted()
@@ -74,6 +80,8 @@ internal object ChatGptBindings {
             }
             main.post {
                 finished = true
+                ChatGptDiagnostics.report(app, "appVersion", appVersion)
+                ChatGptDiagnostics.report(app, "moduleVersion", io.github.offlineglass.BuildConfig.VERSION_NAME)
                 val activities = waiting.keys.toList()
                 waiting.clear()
                 result.onSuccess { discovery ->
