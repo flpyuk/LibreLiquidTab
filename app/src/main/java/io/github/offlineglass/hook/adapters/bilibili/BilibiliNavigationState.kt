@@ -99,6 +99,10 @@ internal class BilibiliNavigationState : AppNavigationState {
     override fun resolveSelectedIndex(source: ViewGroup?, slotCount: Int): Int? {
         val current = source?.takeIf { it.isAttachedToWindow }
             ?: activeSource?.get()?.takeIf { it.isAttachedToWindow } ?: return null
+        if (slotCount == 5) BilibiliComposeTabs.selected(current)?.let {
+            cachedSelection = it
+            return it
+        }
         // Verified on current TabHost: this getter uses the same index as its
         // click listener. Never invoke setCurrentItem: it can skip page callbacks.
         val now = SystemClock.uptimeMillis()
@@ -139,18 +143,16 @@ internal class BilibiliNavigationState : AppNavigationState {
         // Defer theme probing only. Retaining the old backdrop here bypasses
         // the shared tap handoff and exposes sharp destination-page pixels.
         transitionUntil = SystemClock.uptimeMillis() + 180L
-        android.os.Trace.beginSection("LiquidTab.TabBinding")
-        val cell = try { originalTabCell(current, index, slotCount)
-            ?: nativeCells(current, slotCount)?.getOrNull(index)
-        } finally { android.os.Trace.endSection() }
         android.os.Trace.beginSection("LiquidTab.TabDispatch")
-        val handled = if (cell != null) {
-            // Exactly one action; do not retry after a listener was invoked.
-            runCatching { cell.performClick() }.getOrDefault(false)
-        } else {
-            dispatchNativeTouch(current, index, slotCount)
-        }
-        android.os.Trace.endSection()
+        val handled = try {
+            BilibiliComposeTabs.click(current, index) ?: run {
+                val cell = originalTabCell(current, index, slotCount)
+                    ?: nativeCells(current, slotCount)?.getOrNull(index)
+                // Exactly one action; do not retry after a listener was invoked.
+                if (cell != null) runCatching { cell.performClick() }.getOrDefault(false)
+                else dispatchNativeTouch(current, index, slotCount)
+            }
+        } finally { android.os.Trace.endSection() }
         // Invalidate AFTER native callbacks, which may synchronously redraw
         // while the controller still reports the old selection.
         selectionReadAt = 0L

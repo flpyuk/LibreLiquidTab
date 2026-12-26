@@ -46,6 +46,7 @@ internal object BilibiliAdapter : TargetAdapter {
             "story video viewport" to { BilibiliStoryVideoViewport.install(lpparam.classLoader) },
             "playlist glass" to { BilibiliPlaylistGlassHooks.install() },
             "search page" to { BilibiliSearchPage.install() },
+            "Compose bottom tabs" to { BilibiliComposeTabs.install(lpparam.classLoader) },
             "home layout" to { BilibiliHomeLayoutHooks.install(lpparam.classLoader) },
             "home feed edges" to { BilibiliHomeFeedEdges.install(lpparam.classLoader, spec.packageName) },
         ).forEach { (name, install) ->
