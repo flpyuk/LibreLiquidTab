@@ -1,5 +1,6 @@
 package io.github.offlineglass.hook.adapters.fanqie
 
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -27,7 +28,18 @@ internal class FanqieBinding private constructor(
             row.getChildAt(it) === tabs[it].cell && tabs[it].valid()
         }
 
-    fun selected() = tabs.indices.singleOrNull { tabs[it].title.isSelected }
+    private val selection = FanqieSelection()
+    fun selected() = selection.resolve(
+        tabs.indices.singleOrNull { tabs[it].title.isSelected }, SystemClock.uptimeMillis()
+    )
+
+    fun click(index: Int): Boolean {
+        val cell = tabs.getOrNull(index)?.cell ?: return false
+        if (!cell.isEnabled || !cell.performClick()) return false
+        selection.clicked(index, SystemClock.uptimeMillis())
+        return true
+    }
+
     fun active() = valid() && frame.isShown && pages.isShown && row.visibility == View.VISIBLE &&
         holder.visibility == View.VISIBLE && shell.translationY < frame.height && shell.alpha > 0f
 

@@ -22,6 +22,8 @@ internal object FanqieAdapter : TargetAdapter {
     override val ownsNavigationDrawing = true
     override val managesNativeTabVisibility = true
     override val ownsNavigationTap = true
+    override val commitSelectionAfterTap = true
+    override val usesCommittedSelection = true
     override val usesNavigationOpticalMix = true
     override val nativeSelectionReliable = true
     override val skipNavigationSnapshot = true
@@ -78,8 +80,9 @@ private class FanqieState : AppNavigationState {
         if (current.inner.visibility == View.VISIBLE) current.inner.visibility = View.INVISIBLE
         val gap = (host.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
         viewport.update(current, barHeightPx + gap)
-        viewport.video.update(current.pages, host, current.selected(), density)
-        var signature = 1
+        val index = current.selected()
+        viewport.video.update(current.pages, host, index, density)
+        var signature = index ?: -1
         for (tab in current.tabs) {
             signature = signature * 31 + tab.title.text.hashCode()
             signature = signature * 31 + tab.title.currentTextColor
@@ -98,7 +101,7 @@ private class FanqieState : AppNavigationState {
     override fun setNativeBarTouchable(view: View?, touchable: Boolean) = true
     override fun pageAllowsNavigation(root: View?) = home?.active() == true
     override fun allowsHostTouch() = pageAllowsNavigation(null)
-    override fun resolveSelectedIndex(source: ViewGroup?, slotCount: Int) =
+    override fun confirmCommittedSelection(source: ViewGroup?, slotCount: Int) =
         home?.takeIf { it.frame === source && it.valid() }?.selected()
     // The native artwork is already a text label. Publishing a caption duplicates it in Glasmio.
     override fun resolveAutoDarkMode(host: View): Boolean? {
@@ -107,8 +110,13 @@ private class FanqieState : AppNavigationState {
     }
     override fun performTap(host: View, source: ViewGroup?, index: Int, slotCount: Int): Boolean {
         val current = home?.takeIf { it.frame === source && it.active() } ?: return false
-        val cell = current.tabs.getOrNull(index)?.cell ?: return false
-        return cell.isEnabled && cell.performClick()
+        return current.click(index)
+    }
+
+    override fun onTapSucceeded(requestRefresh: (Long) -> Unit) {
+        requestRefresh(0L)
+        // Reconcile rejected/redirected navigation even if no layout follows the click.
+        requestRefresh(FanqieSelection.CONFIRM_MS)
     }
 
     override fun draw(canvas: Canvas, frame: AdapterNavigationFrame): Unit = with(frame) {
