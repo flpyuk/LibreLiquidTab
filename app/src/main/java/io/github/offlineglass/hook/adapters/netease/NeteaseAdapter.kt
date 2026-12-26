@@ -15,7 +15,7 @@ import io.github.offlineglass.hook.adapters.TargetAdapter
 import io.github.offlineglass.hook.adapters.TargetHookSignal
 import io.github.offlineglass.targets.TargetSpec
 
-/** CloudMusic 9.5.x navigation, mini-player sub-pages, and VIP banner hooks. */
+/** CloudMusic 9.5.x/9.6.x navigation, mini-player sub-pages, and VIP banner hooks. */
 internal object NeteaseAdapter : TargetAdapter {
     private val viewportHookedClasses = HashSet<Class<*>>()
     override val key = "netease"
@@ -26,7 +26,9 @@ internal object NeteaseAdapter : TargetAdapter {
     override val managesHostSiblingOrder = true
     override val snapIndicatorToSelectionOnRebind = true
     override fun estimateSlotCount(group: ViewGroup, spec: TargetSpec) =
-        if (acceptsNavigationSource(group)) NETEASE_LABELS.size else 0
+        if (group.javaClass.name == NETEASE_NAVIGATION_TAB_LAYOUT_CLASS)
+            NeteaseTabs.read(group)?.slotCount ?: 0
+        else if (AdapterNavigationSearch.resourceEntryName(group) in miniPlayerIds) NETEASE_LABELS.size else 0
     override fun acceptsNavigationSource(navigation: ViewGroup) =
         if (navigation.javaClass.name == NETEASE_NAVIGATION_TAB_LAYOUT_CLASS)
             NeteaseTabs.read(navigation) != null
@@ -58,13 +60,14 @@ internal object NeteaseAdapter : TargetAdapter {
 
     override fun findNavigation(root: View, spec: TargetSpec): NavigationCandidate? {
         val navigation = AdapterNavigationSearch.findFirst(root) { view ->
-            view.javaClass.name == "com.netease.cloudmusic.theme.ui.NavigationTabLayout" &&
-                view.isAttachedToWindow && view.visibility == View.VISIBLE &&
-                view.width > 0 && view.height > 0 && view.childCount in 2..4
+            view.javaClass.name == NETEASE_NAVIGATION_TAB_LAYOUT_CLASS &&
+                view.isAttachedToWindow && view.visibility == View.VISIBLE
         }
         if (navigation != null) {
-            if (NeteaseTabs.read(navigation) == null) return null
-            return NavigationCandidate(navigation, NETEASE_LABELS.size, 1_000)
+            // An unsupported or partially populated row is not a mini-player-only sub-page.
+            if (navigation.width <= 0 || navigation.height <= 0) return null
+            val tabs = NeteaseTabs.read(navigation) ?: return null
+            return NavigationCandidate(navigation, tabs.slotCount, 1_000)
         }
         val miniPlayer = AdapterNavigationSearch.findFirst(root) { view ->
             view.isAttachedToWindow && view.visibility == View.VISIBLE &&

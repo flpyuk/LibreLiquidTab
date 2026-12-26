@@ -29,16 +29,18 @@ internal class NeteaseNavigationState(
     private var navigationHeightPx = 0
     private var tabs: NeteaseTabs? = null
     override fun onHostWindowFocusChanged(hasFocus: Boolean) {
-        if (hasFocus && tabs != null) NeteaseTabsSync.resume()
+        if (hasFocus && tabs?.hidden != null) NeteaseTabsSync.resume()
     }
     private fun bind(row: ViewGroup): NeteaseTabs? {
         tabs?.takeIf { it.current(row) }?.let { return it }
-        val next = NeteaseTabs.read(row) ?: return null
+        val next = NeteaseTabs.read(row)
         tabs = next
+        if (next == null) return null
         NeteaseTabsSync.bind(next)
         activeHost?.post {
             if (tabs === next && next.current(row)) activeHost?.let { host ->
-                next.selection()?.let(host::snapToNavigationIndex)
+                next.selection()?.takeIf { next.slotCount == host.adapterSlotCount }
+                    ?.let(host::snapToNavigationIndex)
                 host.refreshAdapterDerivedConfig()
             }
         }
@@ -47,7 +49,7 @@ internal class NeteaseNavigationState(
 
     override fun isNavigationEntryAvailable(index: Int) = tabs?.roles?.contains(index)
     override fun performTap(host: View, source: ViewGroup?, index: Int, slotCount: Int) =
-        source != null && bind(source)?.tap(index) == true
+        source != null && bind(source)?.takeIf { it.slotCount == slotCount }?.tap(index) == true
     private var lastWallpaperThemeCheck = 0L
     private var customWallpaperTheme = false
     private var wallpaperThemeGetter: java.lang.reflect.Method? = null
@@ -82,11 +84,19 @@ internal class NeteaseNavigationState(
         (host as? GlassHostLayout)?.let {
             activeHost = it
             if (source?.javaClass?.name == NETEASE_NAVIGATION_TAB_LAYOUT_CLASS) {
-                bind(source)
-            }
+                // The native row can be repopulated in place after the host is attached.
+                val current = bind(source)
+                if (current == null) {
+                    if (source.alpha == 0f) source.alpha = 1f
+                    return
+                }
+                if (current.slotCount != it.adapterSlotCount) {
+                    it.updateAdapterSlotCount(current.slotCount, current.selection() ?: it.adapterSelectedIndex)
+                }
+            } else tabs = null
             playerState.bind(it)
             it.adjustNeteaseMiniPlayer()
-            it.suppressNativeNeteaseBottomChrome(source)
+            if (tabs != null) it.suppressNativeNeteaseBottomChrome(source)
         }
     }
 
@@ -103,6 +113,7 @@ internal class NeteaseNavigationState(
 
     override fun beforeHostDraw(host: View, source: ViewGroup?): Boolean {
         val glassHost = host as? GlassHostLayout ?: return true
+        if (tabs == null) return false
         glassHost.suppressNativeNeteaseBottomChrome(source)
         return glassHost.neteaseRuntime.hasNavigationBar
     }
@@ -138,9 +149,9 @@ internal class NeteaseNavigationState(
     override fun navigationBarGeometry(): android.graphics.RectF? =
         activeHost?.neteaseRuntime?.bottomBarRect?.takeUnless { it.isEmpty }
 
-    override fun allowsHostTouch() = activeHost?.neteaseRuntime?.hasNavigationBar != false
-    override fun drawsNavigationContent() = activeHost?.neteaseRuntime?.hasNavigationBar != false
-    override fun suppressRedrawnSource() = activeHost?.neteaseRuntime?.hasNavigationBar
+    override fun allowsHostTouch() = drawsNavigationContent()
+    override fun drawsNavigationContent() = tabs != null && activeHost?.neteaseRuntime?.hasNavigationBar != false
+    override fun suppressRedrawnSource() = drawsNavigationContent()
     override fun forceDarkMode(selectedIndex: Int): Boolean? =
         if (selectedIndex == 0 && activeHost?.neteaseRuntime?.heartbeatActive == true) true
         else if (hasCustomWallpaperTheme()) true
@@ -149,7 +160,7 @@ internal class NeteaseNavigationState(
 
     override fun resolveSelectedIndex(source: ViewGroup?, slotCount: Int): Int? {
         if (source?.javaClass?.name != "com.netease.cloudmusic.theme.ui.NavigationTabLayout") return null
-        return bind(source)?.selection()
+        return bind(source)?.takeIf { it.slotCount == slotCount }?.selection()
     }
 
     override fun pageAllowsNavigation(root: View?): Boolean? {
@@ -195,7 +206,8 @@ internal class NeteaseNavigationState(
     }
 
     override fun draw(canvas: Canvas, frame: AdapterNavigationFrame) {
-        if (frame.slotCount != NETEASE_LABELS.size || frame.width <= 0 || frame.height <= 0) return
+        val current = tabs ?: return
+        if (frame.slotCount != current.slotCount || frame.width <= 0 || frame.height <= 0) return
         val navHeight = navigationHeightPx.takeIf { it > 0 }?.toFloat() ?: frame.height.toFloat()
         val navTop = (frame.height - navHeight).coerceAtLeast(0f)
         val horizontalPadding = 4f * frame.density
@@ -210,7 +222,7 @@ internal class NeteaseNavigationState(
             labelPaint.alpha = 255
             canvas.save()
             canvas.scale(itemScale, itemScale, centerX, navTop + navHeight / 2f)
-            val label = tabs?.label(index) ?: NETEASE_LABELS[index]
+            val label = current.label(index)
             val caption = if (label == "关注" && frame.managerEnglishLabels) {
                 when (NavigationLabelLocalization.language) {
                     ManagerLanguage.PORTUGUESE -> "Seguindo"

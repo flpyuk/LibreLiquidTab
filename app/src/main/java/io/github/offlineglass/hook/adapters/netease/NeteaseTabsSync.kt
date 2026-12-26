@@ -33,8 +33,14 @@ internal object NeteaseTabsSync {
         }
     }
     fun bind(tabs: NeteaseTabs) {
+        val mask = tabs.hidden
+        if (mask == null) {
+            row.clear()
+            main.removeCallbacks(reconcileTask)
+            return
+        }
         row = WeakReference(tabs.source)
-        observed = tabs.hidden
+        observed = mask
         retries = 0
         schedule()
     }
@@ -52,7 +58,7 @@ internal object NeteaseTabsSync {
         if (busy) { dirty = true; return }
         val source = row.get()?.takeIf { it.isAttachedToWindow && it.hasWindowFocus() } ?: return
         val tabs = NeteaseTabs.read(source) ?: return
-        val actual = tabs.hidden
+        val actual = tabs.hidden ?: return
         if (actual != observed) return
         val app = source.context.applicationContext
         val lastSubmitted = submitted

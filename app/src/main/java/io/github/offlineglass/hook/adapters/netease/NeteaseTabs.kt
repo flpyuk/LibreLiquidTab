@@ -2,17 +2,22 @@ package io.github.offlineglass.hook.adapters.netease
 
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
 internal class NeteaseTabs private constructor(
-    val source: ViewGroup, val roles: List<Int>, private val cells: List<View>, private val api: Contract,
+    val source: ViewGroup, private val model: NeteaseTabModel, private val cells: List<View>, private val api: Contract,
     private val nativeCodes: List<String>,
 ) {
+    val roles get() = model.roles
+    val slotCount get() = model.slotCount
+
     // The native pager can replace Notes with Following in the same visual slot.
     // Keep the original code for dispatch and observe the active plugin's tabTitle
     // when a social cell is reused without replacing the row.
-    private val socialCell = cells.getOrNull(nativeCodes.indexOf("social")) as? ViewGroup
+    private val socialCell = if (model.nativeLabels == null)
+        cells.getOrNull(nativeCodes.indexOf("social")) as? ViewGroup else null
     private val following = "follow" in nativeCodes || hasFollowingTitle()
     private fun hasFollowingTitle(): Boolean {
         val cell = socialCell ?: return false
@@ -20,12 +25,14 @@ internal class NeteaseTabs private constructor(
         val title = cell.getChildAt(0).contentDescription ?: return false
         return FOLLOWING.contentEquals(title)
     }
-    val hidden = (if (1 in roles) 0 else 2) or (if (SOCIAL in roles && !following) 0 else 4)
-    fun label(role: Int): String = if (role == SOCIAL && following) FOLLOWING else NETEASE_LABELS[role]
+    val hidden = model.hiddenMask(following)
+    fun label(role: Int): String = model.nativeLabels?.get(role)
+        ?: if (role == NeteaseTabModel.SOCIAL && following) FOLLOWING else NETEASE_LABELS[role]
 
     fun current(row: ViewGroup): Boolean = row === source && row.childCount == cells.size &&
         cells.indices.all { row.getChildAt(it) === cells[it] } &&
-        (socialCell == null || following == hasFollowingTitle())
+        (socialCell == null || following == hasFollowingTitle()) &&
+        (model.nativeLabels == null || cells.indices.all { nativeTitle(cells[it]) == model.nativeLabels[it] })
     fun selection() = runCatching { roles.getOrNull(api.selected.invoke(source) as Int) }.getOrNull()
     fun tap(role: Int): Boolean {
         if (!source.isAttachedToWindow || !current(source)) return false
@@ -41,9 +48,19 @@ internal class NeteaseTabs private constructor(
     }
 
     companion object {
-        private const val SOCIAL = 2
         private const val FOLLOWING = "关注"
-        private val codes = listOf("main", "search", "social", "mine")
+
+        private fun nativeTitle(view: View, depth: Int = 0): String? {
+            NeteaseTabModel.knownTitle(view.contentDescription)?.let { return it }
+            if (view is TextView) return NeteaseTabModel.knownTitle(view.text)
+            if (view is ViewGroup && depth < 3) {
+                for (i in 0 until view.childCount) {
+                    nativeTitle(view.getChildAt(i), depth + 1)?.let { return it }
+                }
+            }
+            return null
+        }
+
         private data class Contract(val at: Method, val code: Method, val owner: Method, val position: Method,
             val count: Method, val selected: Method, val select: Method, val click: Any)
         private val bindings = mutableMapOf<Class<*>, Contract?>()
@@ -82,7 +99,7 @@ internal class NeteaseTabs private constructor(
             return result
         }
         fun read(row: ViewGroup): NeteaseTabs? {
-            if (row.javaClass.name != NETEASE_NAVIGATION_TAB_LAYOUT_CLASS || row.childCount !in 2..4) return null
+            if (row.javaClass.name != NETEASE_NAVIGATION_TAB_LAYOUT_CLASS || row.childCount !in 2..5) return null
             val api = contract(row.javaClass) ?: return null
             return runCatching {
                 val count = api.count.invoke(row) as Int
@@ -92,9 +109,9 @@ internal class NeteaseTabs private constructor(
                     if (api.owner.invoke(tab) !== row || api.position.invoke(tab) != position) return null
                     api.code.invoke(tab) as String
                 }
-                val roles = nativeCodes.map { if (it == "follow") SOCIAL else codes.indexOf(it) }
-                if (-1 in roles || 0 !in roles || 3 !in roles || roles.distinct().size != count) return null
-                NeteaseTabs(row, roles, List(count) { row.getChildAt(it) }, api, nativeCodes)
+                val cells = List(count) { row.getChildAt(it) }
+                val model = NeteaseTabModel.read(nativeCodes) { nativeTitle(cells[it]) } ?: return null
+                NeteaseTabs(row, model, cells, api, nativeCodes)
             }.getOrNull()
         }
     }
