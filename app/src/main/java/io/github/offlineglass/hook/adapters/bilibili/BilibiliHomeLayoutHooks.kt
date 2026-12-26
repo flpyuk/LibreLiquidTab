@@ -334,10 +334,17 @@ internal object BilibiliHomeLayoutHooks {
             return !deferFrameForInsets
         }
 
+        // The unfolded layout moves all actions into the fixed strip. Alpha is
+        // owned by suppress(), so only native visibility and placement count.
+        private fun composeRow(name: String): ViewGroup? =
+            (find(name) as? ViewGroup)?.takeIf { it.isShown && it.width > 0 && it.height > 0 }
+
         private fun bind(): Boolean {
-            val composeHeader = find("top_bar_collapsible") as? ViewGroup
-            val composeStrip = find("top_bar_fixed") as? ViewGroup
-            if (composeHeader != null && composeStrip != null) return bindCompose(composeHeader, composeStrip)
+            val composeStrip = composeRow("top_bar_fixed")
+            if (composeStrip != null) {
+                val header = composeRow("top_bar_collapsible") ?: composeStrip
+                return bindCompose(header, composeStrip)
+            }
             val row = find("tabs", page) as? ViewGroup ?: return false
             val appbar = find("app_bar") ?: return false
             val header = find("nav_top_bar", appbar) as? ViewGroup ?: return false
@@ -396,6 +403,9 @@ internal object BilibiliHomeLayoutHooks {
         private fun bindCompose(header: ViewGroup, strip: ViewGroup): Boolean {
             var binding = compose
             if (binding == null || binding.header !== header || binding.strip !== strip) {
+                closeMenu()
+                channelAnimator?.end()
+                channelGestureActive = false
                 restore()
                 binding = BilibiliHomeComposeBinding(header, strip)
                 compose = binding
@@ -1000,9 +1010,13 @@ internal object BilibiliHomeLayoutHooks {
                 toolbar?.importantForAccessibility = originalAccessibility
                 tabsLayout?.let {
                     it.alpha = originalTabsAlpha
-                    it.visibility = originalTabsVisibility
-                    if (it.layoutParams.height != originalTabsHeight)
-                        it.layoutParams = it.layoutParams.apply { height = originalTabsHeight }
+                    // The Compose strip sizes itself when folding. We only
+                    // change its opacity, never undo the new native geometry.
+                    if (compose == null) {
+                        it.visibility = originalTabsVisibility
+                        if (it.layoutParams.height != originalTabsHeight)
+                            it.layoutParams = it.layoutParams.apply { height = originalTabsHeight }
+                    }
                 }
                 inputs.forEach { (view, input) ->
                     view.isClickable = input.clickable; view.isLongClickable = input.longClickable; view.isFocusable = input.focusable
@@ -1039,9 +1053,28 @@ internal object BilibiliHomeLayoutHooks {
 
         private fun click(view: View?): Boolean {
             view ?: return false
+            val binding = compose
+            if (binding != null) {
+                // A gesture or open menu can outlive the Compose tree it
+                // started in. Never invoke a disposed semantics callback.
+                val strip = composeRow("top_bar_fixed")
+                val header = composeRow("top_bar_collapsible") ?: strip
+                if (!active || binding.strip !== strip || binding.header !== header ||
+                    (view !== avatar && view !== message && view !== search && view !== game &&
+                        view !== category && cells.none { it.cell === view })) return false
+            }
             val saved = inputs[view]
             if (saved != null) { view.isClickable = saved.clickable; view.isLongClickable = saved.longClickable; view.isFocusable = saved.focusable }
-            return try { view.performClick() } finally {
+            return try {
+                view.performClick()
+            } catch (failure: java.lang.reflect.InvocationTargetException) {
+                // The native callback may have been disposed during an in-place
+                // recomposition. Re-scan next frame without replaying the tap.
+                if (binding == null || failure.cause !is IllegalStateException) throw failure
+                cells.clear()
+                content.postInvalidateOnAnimation()
+                false
+            } finally {
                 lastScan = 0L
                 if (saved != null && active) { view.isClickable = false; view.isLongClickable = false; view.isFocusable = false }
                 panels.forEach { it.invalidate() }

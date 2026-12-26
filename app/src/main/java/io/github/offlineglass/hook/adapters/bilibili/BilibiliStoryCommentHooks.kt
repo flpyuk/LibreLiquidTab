@@ -18,7 +18,12 @@ import kotlin.math.*
 
 /** Story comments own a separate dialog window; never change the video activity window. */
 internal object BilibiliStoryCommentHooks {
-    private val dialogs = WeakHashMap<View, Boolean>()
+    private val dialogs = WeakHashMap<View, java.lang.ref.WeakReference<View>>()
+
+    fun showingOver(root: View): Boolean = dialogs.any { (decor, owner) ->
+        owner.get() === root && decor.isAttachedToWindow && decor.isShown
+    }
+
     private val owners = WeakHashMap<View, Owner>()
     private val replyOwners = WeakHashMap<View, Owner>()
     private val replyHosts = WeakHashMap<View, java.lang.ref.WeakReference<View>>()
@@ -40,9 +45,15 @@ internal object BilibiliStoryCommentHooks {
                 val dialog = XposedHelpers.callMethod(param.thisObject, "getDialog") as? Dialog ?: return
                 val window = dialog.window ?: return
                 val decor = window.decorView
-                if (dialogs.put(decor, true) == null) {
+                val owner = dialog.ownerActivity?.window?.decorView ?: marginReference(decor)
+                if (dialogs.put(decor, java.lang.ref.WeakReference(owner)) == null) {
+                    decor.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                        override fun onViewAttachedToWindow(v: View) { dialogs[v]?.get()?.invalidate() }
+                        override fun onViewDetachedFromWindow(v: View) { dialogs[v]?.get()?.invalidate() }
+                    })
                     decor.viewTreeObserver.addOnGlobalLayoutListener { runCatching { adapt(dialog) }.onFailure { XposedBridge.log("LiquidTab Story comments: $it") } }
                 }
+                owner.invalidate()
                 adapt(dialog)
             }
         })

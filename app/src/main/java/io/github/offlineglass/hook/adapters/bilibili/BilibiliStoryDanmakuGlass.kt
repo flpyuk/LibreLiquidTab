@@ -26,6 +26,8 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
     private var videoLayer: View? = null
     private val posterLayers = ArrayList<View>()
     private val visible = Rect()
+    private val commentsId = root.resources.getIdentifier("story_comment_container", "id", activity.packageName)
+    private var comments: View? = null
     private var framePosted = false
     private var active = false
     private var playerField: java.lang.reflect.Field? = null
@@ -103,6 +105,7 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
     private var shadowGeometry = Long.MIN_VALUE
     private val shadowPosition = IntArray(2)
     fun scan(page: View, player: View?) {
+        comments = if (commentsId != 0) root.findViewById(commentsId) else null
         fun findTexture(view: View): TextureView? {
             if (view is TextureView) return view
             if (view is ViewGroup) for (i in 0 until view.childCount) findTexture(view.getChildAt(i))?.let { return it }
@@ -142,8 +145,15 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
         if (!config.enabled) { restore(); return }
         shadow.setBounds(0, 0, root.width, root.height)
         active = true
+        // Story comments may live in the player window or a dedicated dialog.
+        // Ignore the empty holder kept around after the sheet is dismissed.
+        val covered = BilibiliStoryCommentHooks.showingOver(root) || comments?.let {
+            it.isShown && it.alpha > 0f && (it !is ViewGroup || it.childCount > 0) &&
+                it.getGlobalVisibleRect(visible)
+        } == true
         var nextShadowGeometry = root.width.toLong() * 31 + root.height
         for ((view, material) in skins) {
+            material.hideForComments(covered)
             nextShadowGeometry = nextShadowGeometry * 31 + System.identityHashCode(view)
             nextShadowGeometry = nextShadowGeometry * 31 + if (view.isShown) 1 else 0
             if (!view.isShown) continue
@@ -160,12 +170,13 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
             shadowGeometry = nextShadowGeometry
             shadow.invalidateSelf()
         }
-        if (framePosted || config.solidBarEnabled || texture == null) return
+        if (covered || framePosted || config.solidBarEnabled || texture == null) return
         val material = visibleMaterial() ?: return
         if (playing() || material.needsSample()) scheduleFrame()
     }
     fun restore() {
         active = false
+        comments = null
         if (framePosted) Choreographer.getInstance().removeFrameCallback(frame)
         framePosted = false
         shadowGeometry = Long.MIN_VALUE
@@ -185,6 +196,18 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
         private val shade = RenderNode("Bilibili-story-danmaku-shadow")
         private val lens = PostureGlass.shader(GlassHostLayout.ROUNDED_RECT_REFRACTION_SHADER)
         private var released = false
+        private var hiddenByComments = false
+
+        fun hideForComments(covered: Boolean) {
+            if (covered && owner.visibility == View.VISIBLE) {
+                owner.visibility = View.INVISIBLE
+                hiddenByComments = true
+            } else if (hiddenByComments && (!covered || owner.visibility != View.INVISIBLE)) {
+                if (owner.visibility == View.INVISIBLE) owner.visibility = View.VISIBLE
+                hiddenByComments = false
+            }
+        }
+
         private val position = IntArray(2)
         private val sourcePosition = IntArray(2)
         private var pad = 0
@@ -330,6 +353,7 @@ internal class BilibiliStoryDanmakuGlass(private val activity: Activity, private
         }
         fun release() {
             released = true
+            hideForComments(false)
             PostureGlass.track(owner, false)
             if (owner.background === this) owner.background = original
             glasmio.release()
