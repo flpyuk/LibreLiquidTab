@@ -35,6 +35,18 @@ python3 tools/import_release.py
 - [#29 Telegram 误长按](https://github.com/big-dictator/LiquidTab/issues/29) 已修正共享滑块接管手势后未取消计时器的路径。待真机回归。分别切换 Glasmio 和普通模式，短按后等待超过长按阈值、滑动并松手、触摸后取消，均不应再弹出菜单。原地长按应只出现一次菜单。另测其他应用滑动选项卡。
 - [#34 APK 签名](https://github.com/big-dictator/LiquidTab/issues/34) 上游 3.0.1 和 3.0.2 的 APK 摘要均匹配各自 GitHub Release 记录。Android Build Tools 37.0.0 的 `apksigner verify --verbose --print-certs` 对两者均返回 v3 通过，证书主题为 Android Debug，证书 SHA-256 均为 `30243771a6f9f2e3574cfce8ef8eb4c72c10de45287b395c455548f292f3cf58`。此结果只描述所下载的两个文件，不证明密钥持有人身份或 APK 与源码一致。
 
+## 2026-12-26 上游问题跟进
+
+在仓库根目录执行 `bash tools/tests/navigation.sh` 可运行五组独立测试，需安装 Kotlin/JVM 命令行工具。测试使用模拟回调、标签和布局尺寸。下列场景仍需用对应应用实测。
+
+- [#36 新版 ChatGPT、X 和抖音精选](https://github.com/big-dictator/LiquidTab/issues/36) 缺少具体应用版本。ChatGPT 诊断文件新增 `appVersion` 和 `moduleVersion`，复测时按下文检查核心接口。新版兼容性尚未确认，X 和抖音精选也待验证。
+- [#37 番茄免费小说 7.4.9.32](https://github.com/big-dictator/LiquidTab/issues/37) 从书城直接点我的，再快速切换书架和我的。检查原生标题短暂多选、未选或保留旧状态时高亮能否跟随页面。若原生页面拒绝跳转，半秒后检查高亮是否回到实际选项。
+- [#38 折叠屏和原生控件](https://github.com/big-dictator/LiquidTab/issues/38) 按报告中的外屏和内屏布局分别冷启动，再反复折叠和展开。
+  - 哔哩哔哩 9.24.0 依次点击或拖到动态、会员购、我的，按返回键回首页。检查滑块与页面同步。切换单双行顶栏后点击搜索、头像和频道，竖屏视频打开评论时检查弹幕框隐藏，关闭后恢复。
+  - 高德地图 17.06.0 在外屏检查胶囊右侧残影，在内屏确认底栏和底部模糊只覆盖左侧卡片，右下地图按钮可见可点。
+  - 小红书首页等待搜索胶囊延迟出现，分别测试顶部和分离搜索。回到首页后应保留一个可用的搜索入口。
+  - 网易云音乐 9.6.45 核对推荐、发现、漫游、笔记和我的，逐个检查标题、点击和高亮。切回旧版四格布局时验证隐藏设置没有被改写。
+
 ## 生成正式包
 
 使用 README 中的 Temurin 21、Android 和 Flutter 环境，在对应提交的干净工作区执行 `./gradlew :app:assembleRelease`。产物为 `app/build/outputs/apk/release/app-release-unsigned.apk`。使用 Android SDK Build Tools 37 的 apksigner 在仓库外签名并验证。示例中的环境变量仅指向本机密钥库文件及目标 APK 路径。
