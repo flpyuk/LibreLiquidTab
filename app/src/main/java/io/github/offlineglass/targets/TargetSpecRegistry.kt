@@ -16,6 +16,7 @@ internal object TargetSpecRegistry {
         io.github.offlineglass.hook.adapters.mi_market.targetSpec,
         io.github.offlineglass.hook.adapters.mi_community.targetSpec,
         io.github.offlineglass.hook.adapters.netease.targetSpec,
+        io.github.offlineglass.hook.adapters.qq.targetSpec,
         io.github.offlineglass.hook.adapters.qqmusic.targetSpec,
         io.github.offlineglass.hook.adapters.qishui.targetSpec,
         io.github.offlineglass.hook.adapters.spotify.targetSpec,

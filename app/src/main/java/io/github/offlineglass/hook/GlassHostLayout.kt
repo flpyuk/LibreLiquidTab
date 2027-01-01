@@ -7989,7 +7989,7 @@ internal fun syncOpticalVisibilityCompanions() {
 
     private fun hasQqStaticIcons(): Boolean =
 
-        qqNormalIconBitmaps.size == 3 && qqSelectedIconBitmaps.size == 3 &&
+        slotCount == 3 && qqNormalIconBitmaps.size == 3 && qqSelectedIconBitmaps.size == 3 &&
 
             qqNormalIconBitmaps.all { it != null } && qqSelectedIconBitmaps.all { it != null }
 

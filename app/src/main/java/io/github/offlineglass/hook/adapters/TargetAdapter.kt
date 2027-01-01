@@ -794,6 +794,7 @@ internal interface AppNativeChromeController {
 /** Explicit registry: an app adapter cannot accidentally run in another package. */
 internal object TargetAdapterRegistry {
     private val custom = listOf(
+        io.github.offlineglass.hook.adapters.qq.QqAdapter,
         QqMusicAdapter,
         SpotifyAdapter,
         AppleMusicAdapter,
