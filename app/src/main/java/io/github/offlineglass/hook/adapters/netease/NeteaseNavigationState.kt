@@ -102,12 +102,7 @@ internal class NeteaseNavigationState(
 
     override fun syncVisibilityCompanion(host: View, selectedIndex: Int): Boolean {
         val glassHost = host as? GlassHostLayout ?: return false
-        glassHost.neteaseRuntime.playerTouchShield?.let { shield ->
-            shield.alpha = 1f
-            shield.visibility = if (!glassHost.neteaseRuntime.sideDrawerOpenCached && selectedIndex != 0) {
-                View.VISIBLE
-            } else View.INVISIBLE
-        }
+        glassHost.syncNeteasePlayerTouchShield()
         return true
     }
 
@@ -199,6 +194,12 @@ internal class NeteaseNavigationState(
 
     override fun onHostDetached() {
         tabs = null
+        playerState.playerTouchShield?.let { shield ->
+            shield.visibility = View.INVISIBLE
+            val owner = shield.parent as? ViewGroup
+            owner?.post { if (shield.parent === owner) owner.removeView(shield) }
+        }
+        playerState.playerTouchShield = null
         playerState.discLayout?.restore()
         playerState.discLayout = null
         activeHost?.removeCallbacks(playerState.homeIdleHideRunnable)

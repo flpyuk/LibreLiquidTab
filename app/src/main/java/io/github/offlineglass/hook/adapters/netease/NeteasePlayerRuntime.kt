@@ -275,7 +275,11 @@ internal fun GlassHostLayout.adjustNeteaseMiniPlayer() {
 
         }
 
-        target ?: return
+        if (target == null) {
+            neteaseRuntime.playerTouchShield?.visibility = View.INVISIBLE
+            neteaseRuntime.playerHitRect = null
+            return
+        }
 
         // A previous redraw path made the native player children invisible.
         // The glass drawable owns only the background; restore the actual
@@ -887,25 +891,24 @@ internal fun GlassHostLayout.updateNeteasePlayerTouchShield(target: View) {
 
         }
 
-        shield.translationX = (targetLocation[0] - parentLocation[0]).toFloat()
+        shield.translationX = (targetLocation[0] - parentLocation[0] - shield.left).toFloat()
 
-        shield.translationY = (targetLocation[1] - parentLocation[1]).toFloat()
+        shield.translationY = (targetLocation[1] - parentLocation[1] - shield.top).toFloat()
 
-        val drawerOpen = isNeteaseSideDrawerOpen()
-
-        shield.visibility = if (!drawerOpen && selectedIndex != 0 && barVisibilityTarget) {
-
-            View.VISIBLE
-
-        } else {
-
-            View.INVISIBLE
-
-        }
-
+        syncNeteasePlayerTouchShield()
     }
 
-
+// The translated player can lie outside its native parent's hit area. Only
+// the full-player 心动 subpage hides it, not every tab under 首页.
+internal fun GlassHostLayout.syncNeteasePlayerTouchShield() {
+    val state = neteaseRuntime
+    val shield = state.playerTouchShield ?: return
+    val player = state.miniPlayerTarget
+    val visible = barVisibilityTarget && isShown && player != null && player.isShown &&
+        player.width > 0 && player.height > 0 && player.alpha > 0f &&
+        !(selectedIndex == 0 && state.heartbeatActive) && !isNeteaseSideDrawerOpen()
+    shield.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+}
 
     /**
 
