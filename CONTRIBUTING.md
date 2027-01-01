@@ -35,6 +35,17 @@ python3 tools/import_release.py
 - [#29 Telegram 误长按](https://github.com/big-dictator/LiquidTab/issues/29) 已修正共享滑块接管手势后未取消计时器的路径。待真机回归。分别切换 Glasmio 和普通模式，短按后等待超过长按阈值、滑动并松手、触摸后取消，均不应再弹出菜单。原地长按应只出现一次菜单。另测其他应用滑动选项卡。
 - [#34 APK 签名](https://github.com/big-dictator/LiquidTab/issues/34) 上游 3.0.1 和 3.0.2 的 APK 摘要均匹配各自 GitHub Release 记录。Android Build Tools 37.0.0 的 `apksigner verify --verbose --print-certs` 对两者均返回 v3 通过，证书主题为 Android Debug，证书 SHA-256 均为 `30243771a6f9f2e3574cfce8ef8eb4c72c10de45287b395c455548f292f3cf58`。此结果只描述所下载的两个文件，不证明密钥持有人身份或 APK 与源码一致。
 
+## 2027-01-01 上游问题跟进
+
+以下测试使用 Android 16、LibreLiquidTab 3.0.2-libre.5-dev。
+
+- 网易云音乐 9.6.50 首页推荐页的迷你播放器移出原生父容器后，点击歌名会打开下方歌单。修复后在同一位置点击进入歌曲页，切到我的再返回首页，点击封面也能进入歌曲页。播放、暂停和队列按钮分别生效。复测时还需确认心动全屏播放器和侧栏不受透明触摸层遮挡。
+- [#39 QQ 首页](https://github.com/big-dictator/LiquidTab/issues/39) 仅识别原生 QQTabLayout 下的三格或四格标签。检查含频道的四格布局时，依次切换联系人、动态和消息，确认选中位置正确。进入会话和打开侧边栏时，玻璃底栏应让出触摸。在 QQ 9.5.5 上逐项点击四个标签，并从消息拖到联系人，高亮与原生选中项一致。上游报告的 9.3.95 及三格布局仍待验证。
+- [#40 小红书使用时系统界面重启](https://github.com/big-dictator/LiquidTab/issues/40) 附件中 1 月 1 日 11:01:56 的崩溃发生在 vivo Android 16 的 SystemUI，窗口转场的 `modifyPosChangedAnimation` 读取空的 `Rect`。其他备份也有 `ActiveTransition.toString` 异常。日志中多份文件记录了同一次崩溃，且多个模块配置了 SystemUI 作用域，现有堆栈不足以归因。在一加手机上用小红书 9.61.0 与桌面往返五轮，SystemUI 进程未重启。
+  - 复测时记录崩溃前的具体动作和时间，尤其是从小红书返回桌面、切换任务或进入小窗。
+  - 保持系统和应用版本不变，先只给本模块勾选小红书，再单独对比启用 SystemUI 作用域的结果。每轮重启设备使作用域生效。记录其他影响系统界面的模块是否启用。
+  - 反馈时只附脱敏后的进程名、异常和首段调用栈。避免公开含设备标识、应用清单或个人信息的完整日志包。
+
 ## 2026-12-26 上游问题跟进
 
 在仓库根目录执行 `bash tools/tests/navigation.sh` 可运行五组独立测试，需安装 Kotlin/JVM 命令行工具。测试使用模拟回调、标签和布局尺寸。下列步骤用于对应应用的实机回归。
